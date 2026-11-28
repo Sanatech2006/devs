@@ -1,0 +1,139 @@
+{% extends 'base.html' %}
+
+{% block title %}Assign Answer Scripts - DEVS | Cambridge Education{% endblock %}
+{% block page_title %}Assign Answer Scripts to Examiner{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto py-6">
+    <div class="bg-white rounded-3xl border border-stone-200/90 shadow-soft overflow-hidden">
+        
+        <div class="px-7 py-5 bg-slate-900 text-white flex justify-between items-center">
+            <div>
+                <h3 class="font-extrabold text-base tracking-tight">Assign Answer Scripts</h3>
+                <p class="text-xs text-warm-300">Select examination session, subject curriculum, and assigned faculty examiner.</p>
+            </div>
+            <a href="{% url 'valuation:assignment_list' %}" class="text-xs font-semibold text-slate-300 hover:text-white">
+                &larr; Back to Assignments
+            </a>
+        </div>
+
+        <form method="POST" class="p-7 space-y-6">
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+            <div class="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+                {{ form.non_field_errors }}
+            </div>
+            {% endif %}
+
+            <!-- Selection Dropdowns -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Examination *</label>
+                    {{ form.examination }}
+                    {% if form.examination.errors %}<p class="text-xs text-rose-600 mt-1 font-semibold">{{ form.examination.errors.0 }}</p>{% endif %}
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Subject *</label>
+                    {{ form.subject }}
+                    {% if form.subject.errors %}<p class="text-xs text-rose-600 mt-1 font-semibold">{{ form.subject.errors.0 }}</p>{% endif %}
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Assigned Examiner *</label>
+                    {{ form.examiner }}
+                    {% if form.examiner.errors %}<p class="text-xs text-rose-600 mt-1 font-semibold">{{ form.examiner.errors.0 }}</p>{% endif %}
+                </div>
+            </div>
+
+            <!-- Student Selection Section -->
+            <div class="border-t border-stone-100 pt-6">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider">Select Students to Assign *</label>
+                        <p class="text-xs text-slate-500">Pick the student answer script records to route to this examiner.</p>
+                    </div>
+                    <div class="flex items-center space-x-3 w-full sm:w-auto">
+                        <input type="text" 
+                               id="studentSearch" 
+                               placeholder="Filter student list..." 
+                               class="px-3.5 py-1.5 text-xs rounded-full border border-stone-200 bg-stone-50/50 hover:bg-white outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-500/10 transition shadow-xs flex-1 sm:flex-initial">
+                        <button type="button" id="selectAllBtn" class="text-xs font-bold text-brand-600 hover:text-brand-800 underline">
+                            Select All
+                        </button>
+                        <button type="button" id="deselectAllBtn" class="text-xs font-semibold text-slate-400 hover:text-slate-600 underline">
+                            Clear
+                        </button>
+                    </div>
+                </div>
+
+                {% if form.students.errors %}
+                <p class="text-xs text-rose-600 mb-2 font-semibold">{{ form.students.errors.0 }}</p>
+                {% endif %}
+
+                <!-- Student List Box -->
+                <div class="border border-stone-200 rounded-2xl overflow-hidden max-h-80 overflow-y-auto divide-y divide-stone-100 bg-stone-50/40 p-2.5 shadow-inner" id="studentsContainer">
+                    {% for student in students %}
+                    <label class="student-item flex items-center p-3 rounded-xl hover:bg-white hover:shadow-xs cursor-pointer transition text-sm">
+                        <input type="checkbox" name="students" value="{{ student.id }}" class="student-checkbox w-4 h-4 text-brand-600 rounded border-stone-300 focus:ring-brand-500 mr-3.5">
+                        <div class="flex-1 flex justify-between items-center pr-2">
+                            <div>
+                                <span class="font-mono font-bold text-brand-700 bg-brand-50 px-2 py-0.5 rounded-full border border-brand-200 text-xs">{{ student.register_number }}</span>
+                                <span class="font-semibold text-slate-900 ml-2 text-xs sm:text-sm">{{ student.student_name }}</span>
+                            </div>
+                            <span class="text-xs text-slate-500 font-medium">{{ student.department }} (Sem {{ student.semester }})</span>
+                        </div>
+                    </label>
+                    {% empty %}
+                    <p class="text-center py-8 text-xs text-slate-400">No students registered in the system yet.</p>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="pt-5 border-t border-stone-100 flex justify-end space-x-3">
+                <a href="{% url 'valuation:assignment_list' %}" class="btn-pill-secondary text-xs font-semibold py-2.5 px-4">
+                    Cancel
+                </a>
+                <button type="submit" class="btn-pill-primary text-xs font-bold py-2.5 px-6 shadow-glow-brand">
+                    Assign Selected Scripts &rarr;
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const selectAllBtn = document.getElementById('selectAllBtn');
+        const deselectAllBtn = document.getElementById('deselectAllBtn');
+        const searchInput = document.getElementById('studentSearch');
+        const checkboxes = document.querySelectorAll('.student-checkbox');
+        const items = document.querySelectorAll('.student-item');
+
+        selectAllBtn.addEventListener('click', function() {
+            checkboxes.forEach(cb => {
+                if (cb.closest('.student-item').style.display !== 'none') {
+                    cb.checked = true;
+                }
+            });
+        });
+
+        deselectAllBtn.addEventListener('click', function() {
+            checkboxes.forEach(cb => cb.checked = false);
+        });
+
+        searchInput.addEventListener('input', function(e) {
+            const query = e.target.value.toLowerCase().trim();
+            items.forEach(item => {
+                const text = item.innerText.toLowerCase();
+                if (text.includes(query)) {
+                    item.style.display = 'flex';
+                } else {
+                    item.style.display = 'none';
+                }
+            });
+        });
+    });
+</script>
+{% endblock %}

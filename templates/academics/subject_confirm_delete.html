@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+
+{% block title %}Delete Subject - DEVS | Cambridge Education{% endblock %}
+{% block page_title %}Confirm Subject Deletion{% endblock %}
+
+{% block content %}
+<div class="max-w-md mx-auto mt-12">
+    <div class="bg-white rounded-3xl border border-rose-200/90 shadow-soft p-7 sm:p-8 text-center">
+        <div class="w-16 h-16 rounded-2xl bg-rose-50 text-rose-600 border border-rose-200 flex items-center justify-center mx-auto mb-5 text-2xl shadow-sm">
+            🗑️
+        </div>
+        <h3 class="text-xl font-black text-slate-900 mb-2">Delete Curriculum Subject</h3>
+        <p class="text-xs sm:text-sm text-slate-600 mb-6 leading-relaxed">
+            Are you sure you want to permanently delete subject <span class="font-bold text-slate-900">{{ subject.subject_code }} - {{ subject.subject_name }}</span>?
+            <br>
+            <span class="text-rose-600 font-semibold mt-1 block">All associated question configurations will also be permanently deleted.</span>
+        </p>
+
+        <form method="POST" class="flex justify-center space-x-3">
+            {% csrf_token %}
+            <a href="{% url 'academics:subject_list' %}" class="btn-pill-secondary text-xs font-semibold py-2.5 px-5">
+                Cancel
+            </a>
+            <button type="submit" class="btn-pill-secondary text-xs font-bold py-2.5 px-5 bg-rose-600 hover:bg-rose-700 text-white border-transparent shadow-sm">
+                Confirm Delete
+            </button>
+        </form>
+    </div>
+</div>
+{% endblock %}

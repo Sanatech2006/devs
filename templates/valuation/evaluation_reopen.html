@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+
+{% block title %}Reopen Evaluation - DEVS | Cambridge Education{% endblock %}
+{% block page_title %}Reopen Submitted Evaluation{% endblock %}
+
+{% block content %}
+<div class="max-w-xl mx-auto py-6">
+    <div class="bg-white rounded-3xl border border-stone-200/90 shadow-soft overflow-hidden">
+        
+        <!-- Header -->
+        <div class="px-7 py-5 bg-warm-500 text-white flex justify-between items-center">
+            <div class="flex items-center space-x-2.5">
+                <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z"/></svg>
+                <h3 class="font-extrabold text-base tracking-tight">Reopen Evaluation for Moderation</h3>
+            </div>
+            <a href="{% url 'valuation:monitoring_list' %}" class="text-xs font-bold text-white/90 hover:text-white underline">
+                &larr; Cancel
+            </a>
+        </div>
+
+        <div class="p-7 space-y-6">
+            <!-- Script Summary Card -->
+            <div class="p-4 bg-stone-50/70 rounded-2xl border border-stone-200/80 space-y-2.5 text-xs">
+                <div class="flex justify-between items-center">
+                    <span class="text-slate-400 font-bold uppercase tracking-wider text-[10px]">Student</span>
+                    <span class="font-bold text-slate-900">{{ assignment.student.student_name }} (<span class="font-mono text-brand-700">{{ assignment.student.register_number }}</span>)</span>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span class="text-slate-400 font-bold uppercase tracking-wider text-[10px]">Subject</span>
+                    <span class="font-semibold text-slate-900 font-mono">{{ assignment.subject.subject_code }} - {{ assignment.subject.subject_name }}</span>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span class="text-slate-400 font-bold uppercase tracking-wider text-[10px]">Assigned Examiner</span>
+                    <span class="font-semibold text-slate-900">{{ assignment.examiner.staff_profile.staff_name|default:assignment.examiner.username }}</span>
+                </div>
+                {% if assignment.summary %}
+                <div class="flex justify-between items-center border-t border-stone-200/80 pt-2 font-mono">
+                    <span class="text-slate-400 font-bold uppercase tracking-wider text-[10px]">Submitted Grand Total</span>
+                    <span class="font-bold text-emerald-700 text-sm">{{ assignment.summary.grand_total }} / {{ assignment.subject.maximum_total_marks }}</span>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Caution Banner -->
+            <div class="bg-warm-50 border border-warm-200/80 rounded-2xl p-4 text-xs text-warm-900 leading-relaxed flex items-start gap-3">
+                <span class="text-xl">⚠️</span>
+                <div>
+                    <span class="font-bold block mb-0.5 text-warm-950">Administrative Reopen Notice:</span>
+                    Reopening will revert this evaluation status back to <span class="font-bold uppercase tracking-wider text-warm-800">In Progress</span>. 
+                    The assigned faculty examiner will be unlocked and permitted to review or adjust question marks. An immutable audit record will be logged.
+                </div>
+            </div>
+
+            <form method="POST" class="space-y-4">
+                {% csrf_token %}
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+                        Reason / Remarks for Reopening *
+                    </label>
+                    <textarea name="remarks" 
+                              rows="3" 
+                              required 
+                              placeholder="Please provide the administrative justification for reopening this script evaluation..." 
+                              class="w-full px-4 py-3 rounded-2xl border border-stone-200 bg-stone-50/50 hover:bg-white text-sm text-slate-900 focus:border-brand-600 focus:ring-4 focus:ring-brand-500/10 outline-none transition shadow-xs"></textarea>
+                    {% if form.remarks.errors %}<p class="text-xs text-rose-600 mt-1 font-semibold">{{ form.remarks.errors.0 }}</p>{% endif %}
+                </div>
+
+                <div class="pt-4 border-t border-stone-100 flex justify-end space-x-3">
+                    <a href="{% url 'valuation:monitoring_list' %}" class="btn-pill-secondary text-xs font-semibold py-2.5 px-4">
+                        Cancel
+                    </a>
+                    <button type="submit" class="btn-pill-orange text-xs font-bold py-2.5 px-5 shadow-sm">
+                        Confirm & Reopen Evaluation
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

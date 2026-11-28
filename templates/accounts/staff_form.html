@@ -1,0 +1,110 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ title }} - DEVS | Cambridge Education{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto py-6">
+    <div class="bg-white rounded-3xl border border-stone-200/90 shadow-soft overflow-hidden">
+        
+        <div class="px-7 py-5 bg-stone-50/80 border-b border-stone-100 flex justify-between items-center">
+            <h3 class="font-black text-slate-900 text-base leading-tight">{{ title }}</h3>
+            <a href="{% url 'accounts:staff_list' %}" class="btn-pill-secondary text-xs py-1.5 px-3.5">
+                &larr; Back to Staff List
+            </a>
+        </div>
+
+        <form method="POST" class="p-7 space-y-5">
+            {% csrf_token %}
+            
+            {% if form.non_field_errors %}
+            <div class="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+                {{ form.non_field_errors }}
+            </div>
+            {% endif %}
+
+            {% if not is_edit %}
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Username *</label>
+                    {{ form.username }}
+                    {% if form.username.errors %}<p class="text-xs text-rose-600 mt-1 font-semibold">{{ form.username.errors.0 }}</p>{% endif %}
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Initial Password *</label>
+                    {{ form.password }}
+                    {% if form.password.errors %}<p class="text-xs text-rose-600 mt-1 font-semibold">{{ form.password.errors.0 }}</p>{% endif %}
+                </div>
+            </div>
+            {% endif %}
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {% if not is_edit %}
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Staff ID *</label>
+                    {{ form.staff_id }}
+                    {% if form.staff_id.errors %}<p class="text-xs text-rose-600 mt-1 font-semibold">{{ form.staff_id.errors.0 }}</p>{% endif %}
+                </div>
+                {% endif %}
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Faculty Full Name *</label>
+                    {{ form.staff_name }}
+                    {% if form.staff_name.errors %}<p class="text-xs text-rose-600 mt-1 font-semibold">{{ form.staff_name.errors.0 }}</p>{% endif %}
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Email Address *</label>
+                    {{ form.email }}
+                    {% if form.email.errors %}<p class="text-xs text-rose-600 mt-1 font-semibold">{{ form.email.errors.0 }}</p>{% endif %}
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Department *</label>
+                    {{ form.department }}
+                    {% if form.department.errors %}<p class="text-xs text-rose-600 mt-1 font-semibold">{{ form.department.errors.0 }}</p>{% endif %}
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Designation *</label>
+                    {{ form.designation }}
+                    {% if form.designation.errors %}<p class="text-xs text-rose-600 mt-1 font-semibold">{{ form.designation.errors.0 }}</p>{% endif %}
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Contact Phone Number</label>
+                {{ form.phone_number }}
+                {% if form.phone_number.errors %}<p class="text-xs text-rose-600 mt-1 font-semibold">{{ form.phone_number.errors.0 }}</p>{% endif %}
+            </div>
+
+            {% if is_edit %}
+            <div class="pt-4 border-t border-stone-100 space-y-4">
+                <div class="flex items-center space-x-2.5">
+                    {{ form.is_active }}
+                    <label for="id_is_active" class="text-xs font-bold text-slate-800 uppercase tracking-wider">
+                        Active Account Status
+                    </label>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+                        Reset Password (Optional)
+                    </label>
+                    {{ form.new_password }}
+                    {% if form.new_password.errors %}<p class="text-xs text-rose-600 mt-1 font-semibold">{{ form.new_password.errors.0 }}</p>{% endif %}
+                </div>
+            </div>
+            {% endif %}
+
+            <div class="pt-5 border-t border-stone-100 flex justify-end space-x-3">
+                <a href="{% url 'accounts:staff_list' %}" class="btn-pill-secondary text-xs font-semibold py-2.5 px-4">
+                    Cancel
+                </a>
+                <button type="submit" class="btn-pill-primary text-xs font-bold py-2.5 px-6 shadow-glow-brand">
+                    Save Faculty Profile
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

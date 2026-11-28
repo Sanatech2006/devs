@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full bg-[#FAF7F2]">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}DEVS - Digital Examination Valuation System{% endblock %}</title>
+
+    <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400;1,600&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'monospace'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            200: '#bfdbfe',
+                            300: '#93c5fd',
+                            400: '#60a5fa',
+                            500: '#3b82f6',
+                            600: '#2563eb', // Royal Blue from reference screenshot
+                            700: '#1d4ed8',
+                            800: '#1e40af',
+                            900: '#1e3a8a',
+                        },
+                        warm: {
+                            50: '#fffaf5',
+                            100: '#fff3e8',
+                            200: '#ffe4cc',
+                            300: '#ffd0a6',
+                            400: '#fb923c',
+                            500: '#f97316', // Sunset Tangerine from reference screenshot
+                            600: '#ea580c',
+                            700: '#c2410c',
+                        },
+                        lot: '#059669', // Emerald
+                        mot: '#d97706', // Amber / Orange
+                        hot: '#7c3aed', // Purple / Violet
+                    },
+                    boxShadow: {
+                        'soft': '0 8px 30px rgba(0, 0, 0, 0.04)',
+                        'glow-brand': '0 10px 25px -5px rgba(37, 99, 235, 0.25)',
+                        'glow-warm': '0 10px 25px -5px rgba(249, 115, 22, 0.25)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Smooth transitions & academic clean scrollbars */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #FAF7F2; }
+        ::-webkit-scrollbar-thumb { background: #E5DEC9; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #D0C5A8; }
+        
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+
+        /* Subtle radial pattern for warm headers */
+        .bg-concentric-circles {
+            background-image: radial-gradient(circle at center, rgba(249, 115, 22, 0.08) 0, rgba(249, 115, 22, 0.08) 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+
+        /* Pill Buttons & Interactive Elements */
+        .btn-pill-primary {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 9999px;
+            background-color: #2563eb;
+            color: #ffffff;
+            font-weight: 600;
+            padding: 0.625rem 1.25rem;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 4px 14px rgba(37, 99, 235, 0.25);
+        }
+        .btn-pill-primary:hover {
+            background-color: #1d4ed8;
+            box-shadow: 0 6px 20px rgba(37, 99, 235, 0.35);
+            transform: translateY(-1px);
+        }
+
+        .btn-pill-secondary {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 9999px;
+            background-color: #ffffff;
+            color: #1f2937;
+            font-weight: 600;
+            padding: 0.625rem 1.25rem;
+            border: 1px solid #e5e7eb;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+        }
+        .btn-pill-secondary:hover {
+            background-color: #f9fafb;
+            border-color: #d1d5db;
+            color: #111827;
+        }
+
+        .btn-pill-orange {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 9999px;
+            background-color: #fff3e8;
+            color: #ea580c;
+            border: 1px solid #ffd0a6;
+            font-weight: 600;
+            padding: 0.5rem 1rem;
+            transition: all 0.2s;
+        }
+        .btn-pill-orange:hover {
+            background-color: #ffe4cc;
+            color: #c2410c;
+        }
+    </style>
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="{% if user.is_authenticated %}h-full overflow-hidden{% else %}min-h-full{% endif %} font-sans text-slate-800 bg-[#FAF7F2] antialiased selection:bg-brand-600 selection:text-white">
+
+    {% if user.is_authenticated %}
+    <div class="flex h-screen overflow-hidden bg-[#FAF7F2]">
+        
+        <!-- BACKDROP FOR MOBILE SIDEBAR -->
+        <div id="mobileSidebarBackdrop" class="fixed inset-0 bg-slate-900/40 z-30 hidden lg:hidden backdrop-blur-sm transition-opacity" onclick="toggleMobileSidebar()"></div>
+
+        <!-- SIDEBAR -->
+        <aside id="appSidebar" class="fixed inset-y-0 left-0 z-40 w-72 bg-white text-slate-700 flex flex-col flex-shrink-0 border-r border-[#EFE8DF] shadow-[4px_0_24px_rgba(0,0,0,0.03)] transform -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-in-out lg:static">
+            
+            <!-- App Brand & Logo -->
+            <div class="h-20 flex items-center justify-between px-6 border-b border-[#F4ECE1]">
+                <a href="{% url 'accounts:dashboard_redirect' %}" class="flex items-center gap-3 group">
+                    <!-- Iconic Blue Play/Circle logo mark matching screenshot -->
+                    <div class="w-10 h-10 rounded-full bg-brand-600 flex items-center justify-center text-white shadow-md shadow-brand-600/30 group-hover:scale-105 transition-transform flex-shrink-0">
+                        <svg class="w-5 h-5 translate-x-0.5" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M8 5.14v14l11-7-11-7z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-1.5">
+                            <span class="font-extrabold text-slate-900 tracking-tight text-lg leading-none">cambridge</span>
+                            <span class="text-[10px] font-black uppercase px-1.5 py-0.5 rounded bg-warm-100 text-warm-600 border border-warm-200">DEVS</span>
+                        </div>
+                        <span class="text-[11px] text-slate-400 font-medium tracking-wide">Education Portal</span>
+                    </div>
+                </a>
+                
+                <!-- Close button for mobile -->
+                <button type="button" class="lg:hidden p-1.5 rounded-full hover:bg-slate-100 text-slate-400" onclick="toggleMobileSidebar()">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <!-- User Status Card -->
+            <div class="p-4 mx-4 mt-4 rounded-2xl bg-[#FFF9F5] border border-warm-200/70 shadow-sm flex items-center gap-3">
+                <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-warm-500 to-amber-400 flex items-center justify-center text-white font-bold text-sm shadow-sm flex-shrink-0">
+                    {{ user.username|slice:":2"|upper }}
+                </div>
+                <div class="min-w-0 flex-1">
+                    <p class="text-xs font-bold text-slate-900 truncate leading-tight">{{ user.get_full_name|default:user.username }}</p>
+                    <div class="flex items-center gap-1.5 mt-1">
+                        <span class="w-2 h-2 rounded-full {% if user.is_admin %}bg-warm-500 animate-pulse{% else %}bg-emerald-500{% endif %}"></span>
+                        <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full {% if user.is_admin %}bg-warm-100 text-warm-700{% else %}bg-emerald-100 text-emerald-800{% endif %}">
+                            {{ user.role }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Navigation Links -->
+            <nav class="flex-1 overflow-y-auto px-4 py-5 space-y-1">
+                {% if user.is_admin %}
+                <!-- ADMIN MENU -->
+                <p class="px-3 text-[11px] font-bold tracking-wider text-slate-400 uppercase mb-2">Management</p>
+                
+                <a href="{% url 'reports:admin_dashboard' %}" class="flex items-center px-4 py-2.5 text-sm font-semibold rounded-full transition group {% if request.resolver_match.url_name == 'admin_dashboard' %}bg-brand-600 text-white shadow-md shadow-brand-600/25{% else %}text-slate-600 hover:text-slate-900 hover:bg-warm-100/60{% endif %}">
+                    <svg class="w-4 h-4 mr-3 {% if request.resolver_match.url_name == 'admin_dashboard' %}text-white{% else %}text-slate-400 group-hover:text-brand-600{% endif %}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+                    Dashboard
+                </a>
+
+                <a href="{% url 'accounts:staff_list' %}" class="flex items-center px-4 py-2.5 text-sm font-semibold rounded-full transition group {% if 'staff' in request.path %}bg-brand-600 text-white shadow-md shadow-brand-600/25{% else %}text-slate-600 hover:text-slate-900 hover:bg-warm-100/60{% endif %}">
+                    <svg class="w-4 h-4 mr-3 {% if 'staff' in request.path %}text-white{% else %}text-slate-400 group-hover:text-brand-600{% endif %}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+                    Staff & Examiners
+                </a>
+
+                <a href="{% url 'academics:student_list' %}" class="flex items-center px-4 py-2.5 text-sm font-semibold rounded-full transition group {% if 'students' in request.path %}bg-brand-600 text-white shadow-md shadow-brand-600/25{% else %}text-slate-600 hover:text-slate-900 hover:bg-warm-100/60{% endif %}">
+                    <svg class="w-4 h-4 mr-3 {% if 'students' in request.path %}text-white{% else %}text-slate-400 group-hover:text-brand-600{% endif %}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+                    Student Records
+                </a>
+
+                <a href="{% url 'academics:examination_list' %}" class="flex items-center px-4 py-2.5 text-sm font-semibold rounded-full transition group {% if 'examinations' in request.path %}bg-brand-600 text-white shadow-md shadow-brand-600/25{% else %}text-slate-600 hover:text-slate-900 hover:bg-warm-100/60{% endif %}">
+                    <svg class="w-4 h-4 mr-3 {% if 'examinations' in request.path %}text-white{% else %}text-slate-400 group-hover:text-brand-600{% endif %}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                    Examinations
+                </a>
+
+                <a href="{% url 'academics:subject_list' %}" class="flex items-center px-4 py-2.5 text-sm font-semibold rounded-full transition group {% if 'subjects' in request.path %}bg-brand-600 text-white shadow-md shadow-brand-600/25{% else %}text-slate-600 hover:text-slate-900 hover:bg-warm-100/60{% endif %}">
+                    <svg class="w-4 h-4 mr-3 {% if 'subjects' in request.path %}text-white{% else %}text-slate-400 group-hover:text-brand-600{% endif %}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+                    Subjects List
+                </a>
+
+                <p class="px-3 pt-5 text-[11px] font-bold tracking-wider text-slate-400 uppercase mb-2">Valuation Workflow</p>
+
+                <a href="{% url 'valuation:question_hub' %}" class="flex items-center px-4 py-2.5 text-sm font-semibold rounded-full transition group {% if 'questions' in request.path %}bg-brand-600 text-white shadow-md shadow-brand-600/25{% else %}text-slate-600 hover:text-slate-900 hover:bg-warm-100/60{% endif %}">
+                    <svg class="w-4 h-4 mr-3 {% if 'questions' in request.path %}text-white{% else %}text-slate-400 group-hover:text-brand-600{% endif %}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/></svg>
+                    Question Patterns
+                </a>
+
+                <a href="{% url 'valuation:assignment_list' %}" class="flex items-center px-4 py-2.5 text-sm font-semibold rounded-full transition group {% if 'assignments' in request.path and 'upload' not in request.path %}bg-brand-600 text-white shadow-md shadow-brand-600/25{% else %}text-slate-600 hover:text-slate-900 hover:bg-warm-100/60{% endif %}">
+                    <svg class="w-4 h-4 mr-3 {% if 'assignments' in request.path and 'upload' not in request.path %}text-white{% else %}text-slate-400 group-hover:text-brand-600{% endif %}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
+                    Script Assignments
+                </a>
+
+                <a href="{% url 'valuation:bulk_upload_scripts' %}" class="flex items-center px-4 py-2.5 text-sm font-semibold rounded-full transition group {% if 'upload' in request.path %}bg-brand-600 text-white shadow-md shadow-brand-600/25{% else %}text-slate-600 hover:text-slate-900 hover:bg-warm-100/60{% endif %}">
+                    <svg class="w-4 h-4 mr-3 {% if 'upload' in request.path %}text-white{% else %}text-slate-400 group-hover:text-brand-600{% endif %}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
+                    Upload Answer Scripts
+                </a>
+
+                <a href="{% url 'valuation:monitoring_list' %}" class="flex items-center px-4 py-2.5 text-sm font-semibold rounded-full transition group {% if 'monitoring' in request.path %}bg-brand-600 text-white shadow-md shadow-brand-600/25{% else %}text-slate-600 hover:text-slate-900 hover:bg-warm-100/60{% endif %}">
+                    <svg class="w-4 h-4 mr-3 {% if 'monitoring' in request.path %}text-white{% else %}text-slate-400 group-hover:text-brand-600{% endif %}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    Valuation Monitoring
+                </a>
+
+                <p class="px-3 pt-5 text-[11px] font-bold tracking-wider text-slate-400 uppercase mb-2">Reports & Analytics</p>
+
+                <a href="{% url 'reports:progress_report' %}" class="flex items-center px-4 py-2.5 text-sm font-semibold rounded-full transition group {% if 'progress' in request.path %}bg-brand-600 text-white shadow-md shadow-brand-600/25{% else %}text-slate-600 hover:text-slate-900 hover:bg-warm-100/60{% endif %}">
+                    <svg class="w-4 h-4 mr-3 {% if 'progress' in request.path %}text-white{% else %}text-slate-400 group-hover:text-brand-600{% endif %}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 8v8m-4-5v5m-4-2v2m-2 4h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                    Progress Reports
+                </a>
+
+                <a href="{% url 'reports:marksheet_report' %}" class="flex items-center px-4 py-2.5 text-sm font-semibold rounded-full transition group {% if 'marksheet' in request.path %}bg-brand-600 text-white shadow-md shadow-brand-600/25{% else %}text-slate-600 hover:text-slate-900 hover:bg-warm-100/60{% endif %}">
+                    <svg class="w-4 h-4 mr-3 {% if 'marksheet' in request.path %}text-white{% else %}text-slate-400 group-hover:text-brand-600{% endif %}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                    Valuation Mark Sheets
+                </a>
+
+                {% else %}
+                <!-- EXAMINER MENU -->
+                <p class="px-3 text-[11px] font-bold tracking-wider text-slate-400 uppercase mb-2">Examiner Workspace</p>
+
+                <a href="{% url 'valuation:examiner_dashboard' %}" class="flex items-center px-4 py-2.5 text-sm font-semibold rounded-full transition group {% if request.resolver_match.url_name == 'examiner_dashboard' %}bg-brand-600 text-white shadow-md shadow-brand-600/25{% else %}text-slate-600 hover:text-slate-900 hover:bg-warm-100/60{% endif %}">
+                    <svg class="w-4 h-4 mr-3 {% if request.resolver_match.url_name == 'examiner_dashboard' %}text-white{% else %}text-slate-400 group-hover:text-brand-600{% endif %}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+                    My Assigned Scripts
+                </a>
+                {% endif %}
+            </nav>
+
+            <!-- Bottom User & Logout -->
+            <div class="p-4 border-t border-[#F4ECE1] bg-white">
+                <a href="{% url 'accounts:logout' %}" class="flex items-center justify-center w-full px-4 py-2.5 text-xs font-bold text-slate-600 hover:text-rose-600 hover:bg-rose-50 border border-slate-200/90 rounded-full transition duration-150">
+                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+                    Sign Out
+                </a>
+            </div>
+        </aside>
+
+        <!-- MAIN CONTENT AREA -->
+        <div class="flex-1 flex flex-col min-w-0 overflow-hidden bg-[#FAF7F2]">
+            
+            <!-- Top Navigation Bar -->
+            <header class="h-20 bg-white/90 backdrop-blur-md border-b border-[#EFE8DF] flex items-center justify-between px-6 lg:px-8 z-10 flex-shrink-0">
+                <div class="flex items-center gap-3">
+                    <button type="button" class="lg:hidden p-2 rounded-xl text-slate-600 hover:bg-slate-100" onclick="toggleMobileSidebar()" aria-label="Open Sidebar">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+                    </button>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-warm-500"></span>
+                            <h2 class="text-lg lg:text-xl font-extrabold text-slate-900 tracking-tight">
+                                {% block page_title %}{% endblock %}
+                            </h2>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex items-center space-x-3 sm:space-x-4">
+                    <!-- Session / Academic Indicator Pill -->
+                    <div class="hidden sm:inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-warm-50 border border-warm-200 text-xs font-semibold text-warm-700">
+                        <span class="w-2 h-2 rounded-full bg-warm-500"></span>
+                        Academic Session 2025-2026
+                    </div>
+
+                    <!-- User Profile Quick Chip -->
+                    <div class="flex items-center gap-2.5 pl-2 border-l border-slate-200">
+                        <div class="text-right hidden md:block">
+                            <p class="text-xs font-bold text-slate-900 leading-tight">{{ user.get_full_name|default:user.username }}</p>
+                            <p class="text-[11px] text-slate-400 font-medium">{{ user.email|default:"Academic Faculty" }}</p>
+                        </div>
+                        <div class="w-9 h-9 rounded-full bg-brand-50 border border-brand-200 text-brand-700 flex items-center justify-center font-bold text-xs shadow-sm">
+                            {{ user.username|slice:":2"|upper }}
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Notification Messages -->
+            {% if messages %}
+            <div class="px-6 lg:px-8 pt-4">
+                {% for message in messages %}
+                <div class="p-4 mb-3 rounded-2xl border text-sm flex items-center justify-between shadow-sm {% if message.tags == 'error' %}bg-rose-50 border-rose-200 text-rose-800{% elif message.tags == 'success' %}bg-emerald-50 border-emerald-200 text-emerald-800{% elif message.tags == 'warning' %}bg-amber-50 border-amber-200 text-amber-800{% else %}bg-blue-50 border-blue-200 text-blue-800{% endif %}" role="alert">
+                    <div class="flex items-center space-x-3">
+                        {% if message.tags == 'error' %}
+                        <div class="w-8 h-8 rounded-full bg-rose-100 flex items-center justify-center text-rose-600 flex-shrink-0">
+                            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/></svg>
+                        </div>
+                        {% elif message.tags == 'success' %}
+                        <div class="w-8 h-8 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-600 flex-shrink-0">
+                            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+                        </div>
+                        {% else %}
+                        <div class="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 flex-shrink-0">
+                            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0118 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"/></svg>
+                        </div>
+                        {% endif %}
+                        <span class="font-medium">{{ message }}</span>
+                    </div>
+                    <button type="button" onclick="this.parentElement.remove()" class="p-1 rounded-full hover:bg-black/5 text-slate-400 hover:text-slate-600">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                    </button>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <!-- Scrollable Content Body with warm cream background -->
+            <main class="flex-1 overflow-y-auto px-6 lg:px-8 py-6">
+                {% block content %}{% endblock %}
+            </main>
+        </div>
+    </div>
+    {% else %}
+    <!-- Public / Login View (Rendered cleanly with natural top-to-bottom scroll flow) -->
+    <main class="w-full min-h-screen bg-[#FFF9F5]">
+        {% block public_content %}{% endblock %}
+    </main>
+    {% endif %}
+
+    <script>
+        function toggleMobileSidebar() {
+            const sidebar = document.getElementById('appSidebar');
+            const backdrop = document.getElementById('mobileSidebarBackdrop');
+            if (sidebar && backdrop) {
+                const isClosed = sidebar.classList.contains('-translate-x-full');
+                if (isClosed) {
+                    sidebar.classList.remove('-translate-x-full');
+                    backdrop.classList.remove('hidden');
+                } else {
+                    sidebar.classList.add('-translate-x-full');
+                    backdrop.classList.add('hidden');
+                }
+            }
+        }
+    </script>
+    {% block extra_scripts %}{% endblock %}
+</body>
+</html>

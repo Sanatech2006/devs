@@ -1,0 +1,201 @@
+{% extends 'base.html' %}
+
+{% block title %}Evaluation Monitoring - DEVS | Cambridge Education{% endblock %}
+{% block page_title %}Evaluation Monitoring & Scrutiny Control{% endblock %}
+
+{% block content %}
+<div class="space-y-7">
+    
+    <!-- STAT METRIC CARDS (Pastel Containers from Screenshot) -->
+    <div class="grid grid-cols-1 sm:grid-cols-4 gap-5">
+        <div class="bg-white p-6 rounded-3xl border border-stone-200/90 shadow-soft">
+            <span class="text-xs font-bold text-slate-500 uppercase tracking-wider block">Total Scripts</span>
+            <p class="text-3xl sm:text-4xl font-black text-slate-900 mt-1 font-mono tracking-tight">{{ total_count }}</p>
+            <span class="text-xs text-slate-400 mt-1 block">Total answer sheets</span>
+        </div>
+        <div class="bg-white p-6 rounded-3xl border border-emerald-200/80 shadow-soft bg-emerald-50/20">
+            <span class="text-xs font-bold text-emerald-800 uppercase tracking-wider block">Submitted / Completed</span>
+            <p class="text-3xl sm:text-4xl font-black text-emerald-700 mt-1 font-mono tracking-tight">{{ submitted_count }}</p>
+            <span class="text-xs text-emerald-700/80 mt-1 block">Final marks locked</span>
+        </div>
+        <div class="bg-white p-6 rounded-3xl border border-warm-200/80 shadow-soft bg-warm-50/20">
+            <span class="text-xs font-bold text-warm-800 uppercase tracking-wider block">In Progress (Draft)</span>
+            <p class="text-3xl sm:text-4xl font-black text-warm-700 mt-1 font-mono tracking-tight">{{ in_progress_count }}</p>
+            <span class="text-xs text-warm-700/80 mt-1 block">Partially entered</span>
+        </div>
+        <div class="bg-white p-6 rounded-3xl border border-stone-200/90 shadow-soft">
+            <span class="text-xs font-bold text-slate-500 uppercase tracking-wider block">Pending Evaluation</span>
+            <p class="text-3xl sm:text-4xl font-black text-slate-700 mt-1 font-mono tracking-tight">{{ pending_count }}</p>
+            <span class="text-xs text-slate-400 mt-1 block">Awaiting examiner</span>
+        </div>
+    </div>
+
+    <!-- FILTER TOOLBAR -->
+    <div class="bg-white p-5 rounded-3xl border border-stone-200/90 shadow-soft">
+        <form method="GET" class="flex flex-wrap items-center gap-3">
+            <div class="relative flex-1 min-w-[220px]">
+                <input type="text" 
+                       name="q" 
+                       value="{{ query }}" 
+                       placeholder="Search reg no, student name, staff..." 
+                       class="w-full pl-10 pr-4 py-2.5 rounded-full border border-stone-200 bg-stone-50/50 hover:bg-white text-sm font-medium focus:border-brand-600 focus:ring-4 focus:ring-brand-500/10 outline-none transition shadow-xs">
+                <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+            </div>
+
+            <select name="exam" class="px-4 py-2.5 rounded-full border border-stone-200 text-xs sm:text-sm font-semibold text-slate-800 bg-stone-50/50 hover:bg-white focus:border-brand-600 focus:ring-4 focus:ring-brand-500/10 outline-none transition cursor-pointer shadow-xs">
+                <option value="">All Examinations</option>
+                {% for e in examinations %}
+                <option value="{{ e.id }}" {% if selected_exam == e.id|stringformat:"s" %}selected{% endif %}>{{ e.examination_name }}</option>
+                {% endfor %}
+            </select>
+
+            <select name="subject" class="px-4 py-2.5 rounded-full border border-stone-200 text-xs sm:text-sm font-semibold text-slate-800 bg-stone-50/50 hover:bg-white focus:border-brand-600 focus:ring-4 focus:ring-brand-500/10 outline-none transition cursor-pointer shadow-xs">
+                <option value="">All Subjects</option>
+                {% for s in subjects %}
+                <option value="{{ s.id }}" {% if selected_subject == s.id|stringformat:"s" %}selected{% endif %}>{{ s.subject_code }}</option>
+                {% endfor %}
+            </select>
+
+            <select name="examiner" class="px-4 py-2.5 rounded-full border border-stone-200 text-xs sm:text-sm font-semibold text-slate-800 bg-stone-50/50 hover:bg-white focus:border-brand-600 focus:ring-4 focus:ring-brand-500/10 outline-none transition cursor-pointer shadow-xs">
+                <option value="">All Examiners</option>
+                {% for ex in examiners %}
+                <option value="{{ ex.id }}" {% if selected_examiner == ex.id|stringformat:"s" %}selected{% endif %}>
+                    {{ ex.staff_profile.staff_name|default:ex.username }}
+                </option>
+                {% endfor %}
+            </select>
+
+            <select name="status" class="px-4 py-2.5 rounded-full border border-stone-200 text-xs sm:text-sm font-semibold text-slate-800 bg-stone-50/50 hover:bg-white focus:border-brand-600 focus:ring-4 focus:ring-brand-500/10 outline-none transition cursor-pointer shadow-xs">
+                <option value="">All Statuses</option>
+                {% for code, label in statuses %}
+                <option value="{{ code }}" {% if selected_status == code %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+
+            <button type="submit" class="btn-pill-primary text-xs font-bold py-2.5 px-5 shadow-glow-brand">
+                Filter
+            </button>
+
+            {% if query or selected_exam or selected_subject or selected_examiner or selected_status %}
+            <a href="{% url 'valuation:monitoring_list' %}" class="btn-pill-secondary text-xs py-2 px-4">
+                Reset
+            </a>
+            {% endif %}
+        </form>
+    </div>
+
+    <!-- MONITORING TABLE -->
+    <div class="bg-white rounded-3xl border border-stone-200/90 shadow-soft overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm">
+                <thead>
+                    <tr class="bg-stone-50/70 text-slate-600 border-b border-stone-200 text-xs font-bold uppercase tracking-wider">
+                        <th class="py-4 px-5">Student</th>
+                        <th class="py-4 px-5">Subject</th>
+                        <th class="py-4 px-5">Examiner</th>
+                        <th class="py-4 px-5">Status</th>
+                        <th class="py-4 px-5">LOT / MOT / HOT</th>
+                        <th class="py-4 px-5">Grand Total</th>
+                        <th class="py-4 px-5 text-right">Admin Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-stone-100 text-xs">
+                    {% for a in page_obj %}
+                    <tr class="hover:bg-warm-50/40 transition">
+                        <td class="py-3.5 px-5">
+                            <span class="inline-block px-2.5 py-1 rounded-full font-mono font-bold text-xs bg-brand-50 text-brand-700 border border-brand-200 mb-0.5">
+                                {{ a.student.register_number }}
+                            </span>
+                            <span class="font-bold text-slate-900 text-sm block">{{ a.student.student_name }}</span>
+                        </td>
+                        <td class="py-3.5 px-5 font-mono">
+                            <span class="font-bold text-slate-800 block text-xs">{{ a.subject.subject_code }}</span>
+                            <span class="text-[11px] text-slate-500 block truncate max-w-xs font-sans">{{ a.subject.subject_name }}</span>
+                        </td>
+                        <td class="py-3.5 px-5">
+                            <span class="font-semibold text-slate-800 block text-xs">
+                                {{ a.examiner.staff_profile.staff_name|default:a.examiner.username }}
+                            </span>
+                            <span class="text-[11px] text-slate-400 block font-mono">
+                                ID: {{ a.examiner.staff_profile.staff_id|default:a.examiner.username }}
+                            </span>
+                        </td>
+                        <td class="py-3.5 px-5">
+                            {% if a.evaluation_status == 'SUBMITTED' %}
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
+                                Submitted
+                            </span>
+                            {% elif a.evaluation_status == 'IN_PROGRESS' %}
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-warm-100 text-warm-800 border border-warm-200">
+                                <span class="w-1.5 h-1.5 rounded-full bg-warm-600"></span>
+                                In Progress
+                            </span>
+                            {% else %}
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-stone-100 text-slate-700 border border-stone-200">
+                                <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+                                Pending
+                            </span>
+                            {% endif %}
+                        </td>
+                        <td class="py-3.5 px-5 font-mono text-xs">
+                            {% if a.summary %}
+                            <span class="text-emerald-700 font-bold">{{ a.summary.lot_total }}</span> &bull; 
+                            <span class="text-warm-700 font-bold">{{ a.summary.mot_total }}</span> &bull; 
+                            <span class="text-purple-700 font-bold">{{ a.summary.hot_total }}</span>
+                            {% else %}
+                            <span class="text-slate-400">&mdash;</span>
+                            {% endif %}
+                        </td>
+                        <td class="py-3.5 px-5 font-mono font-bold text-slate-800 text-sm">
+                            {% if a.summary %}
+                            <span class="text-emerald-700 font-black text-base">{{ a.summary.grand_total }}</span> 
+                            <span class="text-[11px] text-slate-400 font-normal">/ {{ a.subject.maximum_total_marks }}</span>
+                            {% else %}
+                            <span class="text-slate-400 font-normal">&mdash;</span>
+                            {% endif %}
+                        </td>
+                        <td class="py-3.5 px-5 text-right space-x-2">
+                            <a href="{% url 'valuation:marks_view' a.id %}" class="btn-pill-secondary text-xs py-1 px-3 font-semibold">
+                                View
+                            </a>
+                            {% if a.evaluation_status == 'SUBMITTED' %}
+                            <a href="{% url 'valuation:evaluation_reopen' a.id %}" class="btn-pill-orange text-xs py-1 px-3 font-bold">
+                                Reopen
+                            </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="py-12 text-center text-slate-400">
+                            No evaluations found matching the criteria.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if page_obj.has_other_pages %}
+        <div class="px-6 py-4 bg-stone-50/70 border-t border-stone-100 flex items-center justify-between">
+            <span class="text-xs text-slate-500 font-medium">
+                Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+            </span>
+            <div class="flex space-x-2">
+                {% if page_obj.has_previous %}
+                <a href="?page={{ page_obj.previous_page_number }}{% if query %}&q={{ query }}{% endif %}{% if selected_exam %}&exam={{ selected_exam }}{% endif %}{% if selected_subject %}&subject={{ selected_subject }}{% endif %}{% if selected_examiner %}&examiner={{ selected_examiner }}{% endif %}{% if selected_status %}&status={{ selected_status }}{% endif %}" class="btn-pill-secondary text-xs py-1 px-3">
+                    &larr; Previous
+                </a>
+                {% endif %}
+                {% if page_obj.has_next %}
+                <a href="?page={{ page_obj.next_page_number }}{% if query %}&q={{ query }}{% endif %}{% if selected_exam %}&exam={{ selected_exam }}{% endif %}{% if selected_subject %}&subject={{ selected_subject }}{% endif %}{% if selected_examiner %}&examiner={{ selected_examiner }}{% endif %}{% if selected_status %}&status={{ selected_status }}{% endif %}" class="btn-pill-secondary text-xs py-1 px-3">
+                    Next &rarr;
+                </a>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

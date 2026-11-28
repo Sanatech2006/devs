@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+
+{% block title %}Batch Generate Questions - DEVS | Cambridge Education{% endblock %}
+{% block page_title %}Batch Question Generator{% endblock %}
+
+{% block content %}
+<div class="max-w-xl mx-auto py-6">
+    <div class="bg-white rounded-3xl border border-stone-200/90 shadow-soft overflow-hidden">
+        
+        <div class="px-7 py-5 bg-slate-900 text-white flex justify-between items-center">
+            <div>
+                <h3 class="font-extrabold text-base tracking-tight">Batch Question Generator</h3>
+                <span class="text-xs text-warm-300 font-mono font-medium">{{ subject.subject_code }} &bull; {{ subject.subject_name }}</span>
+            </div>
+            <a href="{% url 'valuation:question_subject_manage' subject.pk %}" class="text-xs font-semibold text-slate-300 hover:text-white">
+                &larr; Cancel
+            </a>
+        </div>
+
+        <div class="p-7">
+            <div class="mb-6 bg-warm-50 border border-warm-200/80 rounded-2xl p-4 text-xs text-warm-900 leading-relaxed">
+                <span class="font-bold block mb-1 text-warm-950">💡 Sequential Pattern Builder</span>
+                Quickly generate a block of questions matching your exam pattern:
+                <br>&bull; <span class="font-semibold text-emerald-800">Part A (LOT):</span> Prefix 'Q', 1 to 20, 1.0 mark each.
+                <br>&bull; <span class="font-semibold text-warm-800">Part B (MOT):</span> Prefix 'Q', 21 to 27, 5.0 marks each.
+                <br>&bull; <span class="font-semibold text-purple-800">Part C (HOT):</span> Prefix 'Q', 28 to 30, 10.0 marks each.
+            </div>
+
+            <form method="POST" class="space-y-5">
+                {% csrf_token %}
+
+                {% if form.non_field_errors %}
+                <div class="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+                    {{ form.non_field_errors }}
+                </div>
+                {% endif %}
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Target Category *</label>
+                    {{ form.category }}
+                    {% if form.category.errors %}<p class="text-xs text-rose-600 mt-1 font-semibold">{{ form.category.errors.0 }}</p>{% endif %}
+                </div>
+
+                <div class="grid grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Prefix</label>
+                        {{ form.prefix }}
+                        {% if form.prefix.errors %}<p class="text-xs text-rose-600 mt-1 font-semibold">{{ form.prefix.errors.0 }}</p>{% endif %}
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Start # *</label>
+                        {{ form.start_number }}
+                        {% if form.start_number.errors %}<p class="text-xs text-rose-600 mt-1 font-semibold">{{ form.start_number.errors.0 }}</p>{% endif %}
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">End # *</label>
+                        {{ form.end_number }}
+                        {% if form.end_number.errors %}<p class="text-xs text-rose-600 mt-1 font-semibold">{{ form.end_number.errors.0 }}</p>{% endif %}
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Marks for Each Question *</label>
+                    {{ form.maximum_marks_each }}
+                    {% if form.maximum_marks_each.errors %}<p class="text-xs text-rose-600 mt-1 font-semibold">{{ form.maximum_marks_each.errors.0 }}</p>{% endif %}
+                </div>
+
+                <div class="flex items-center space-x-2 pt-1">
+                    {{ form.is_compulsory }}
+                    <label for="id_is_compulsory" class="text-xs font-semibold text-slate-700">
+                        Mark all generated questions as Compulsory
+                    </label>
+                </div>
+
+                <div class="pt-5 border-t border-stone-100 flex justify-end space-x-3">
+                    <a href="{% url 'valuation:question_subject_manage' subject.pk %}" class="btn-pill-secondary text-xs font-semibold py-2.5 px-4">
+                        Cancel
+                    </a>
+                    <button type="submit" class="btn-pill-primary text-xs font-bold py-2.5 px-5 shadow-glow-brand">
+                        Generate Sequential Questions &rarr;
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

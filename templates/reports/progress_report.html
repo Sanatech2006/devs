@@ -1,0 +1,226 @@
+{% extends 'base.html' %}
+
+{% block title %}Progress Analytics - DEVS | Cambridge Education{% endblock %}
+{% block page_title %}Valuation Progress & Monitoring Reports{% endblock %}
+
+{% block content %}
+<div class="space-y-7">
+    
+    <!-- TOP FILTER & SUMMARY TOOLBAR -->
+    <div class="bg-white p-5 rounded-3xl border border-stone-200/90 shadow-soft flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <form method="GET" class="flex flex-wrap items-center gap-3 w-full sm:w-auto">
+            <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-warm-500"></span>
+                <label class="text-xs font-bold text-slate-700 uppercase tracking-wider">Exam Filter:</label>
+            </div>
+            <select name="exam" onchange="this.form.submit()" class="px-4 py-2 rounded-full border border-stone-200 text-sm font-semibold text-slate-800 bg-stone-50/50 hover:bg-white focus:border-brand-600 focus:ring-4 focus:ring-brand-500/10 outline-none transition cursor-pointer shadow-xs">
+                <option value="">All Examinations Combined</option>
+                {% for e in examinations %}
+                <option value="{{ e.id }}" {% if selected_exam == e.id|stringformat:"s" %}selected{% endif %}>
+                    {{ e.examination_name }} ({{ e.academic_year }})
+                </option>
+                {% endfor %}
+            </select>
+            {% if selected_exam %}
+            <a href="{% url 'reports:progress_report' %}" class="btn-pill-secondary text-xs py-1.5 px-3">
+                Reset Filter
+            </a>
+            {% endif %}
+        </form>
+
+        <div>
+            <a href="{% url 'reports:marksheet_report' %}" class="btn-pill-primary text-xs font-bold py-2.5 px-5 shadow-glow-brand flex items-center gap-1.5">
+                <span>View Detailed Mark Sheets</span>
+                <span>&rarr;</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- 1. EXAMINATION-WISE PROGRESS -->
+    <div class="bg-white rounded-3xl border border-stone-200/90 shadow-soft overflow-hidden">
+        <div class="px-6 py-4.5 bg-stone-50/70 border-b border-stone-100 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-brand-600"></span>
+                <h4 class="font-bold text-slate-900 text-sm sm:text-base">1. Examination-Wise Valuation Progress</h4>
+            </div>
+            <span class="text-xs font-semibold text-slate-400">Total: {{ exam_stats|length }} Sessions</span>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm border-collapse">
+                <thead>
+                    <tr class="bg-stone-50/40 text-slate-500 text-xs uppercase font-bold tracking-wider border-b border-stone-100">
+                        <th class="py-4 px-6">Examination</th>
+                        <th class="py-4 px-6">Academic Year</th>
+                        <th class="py-4 px-6">Total Scripts</th>
+                        <th class="py-4 px-6">Submitted (Locked)</th>
+                        <th class="py-4 px-6">In Progress (Draft)</th>
+                        <th class="py-4 px-6">Pending</th>
+                        <th class="py-4 px-6 w-56">Completion Rate</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-stone-100 text-xs">
+                    {% for item in exam_stats %}
+                    <tr class="hover:bg-warm-50/40 transition">
+                        <td class="py-4 px-6 font-bold text-slate-900 text-sm">{{ item.name }}</td>
+                        <td class="py-4 px-6 text-slate-600 font-medium">{{ item.academic_year }}</td>
+                        <td class="py-4 px-6 font-mono font-bold text-slate-800 text-sm">{{ item.total }}</td>
+                        <td class="py-4 px-6">
+                            <span class="inline-flex items-center px-2.5 py-1 rounded-full font-mono font-bold text-emerald-800 bg-emerald-50 border border-emerald-200">
+                                {{ item.submitted }}
+                            </span>
+                        </td>
+                        <td class="py-4 px-6">
+                            <span class="inline-flex items-center px-2.5 py-1 rounded-full font-mono font-bold text-warm-800 bg-warm-50 border border-warm-200">
+                                {{ item.in_progress }}
+                            </span>
+                        </td>
+                        <td class="py-4 px-6 font-mono text-slate-400 font-bold">{{ item.pending }}</td>
+                        <td class="py-4 px-6">
+                            <div class="flex items-center space-x-3">
+                                <div class="w-full bg-stone-100 rounded-full h-2.5 overflow-hidden">
+                                    <div class="bg-emerald-500 h-2.5 rounded-full transition-all duration-500" style="width: {{ item.percentage }}%"></div>
+                                </div>
+                                <span class="font-mono font-bold text-xs text-slate-700 w-12 text-right">{{ item.percentage }}%</span>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="py-8 text-center text-xs text-slate-400">
+                            No examination progress data available.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 2. SUBJECT-WISE PROGRESS -->
+    <div class="bg-white rounded-3xl border border-stone-200/90 shadow-soft overflow-hidden">
+        <div class="px-6 py-4.5 bg-stone-50/70 border-b border-stone-100 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-warm-500"></span>
+                <h4 class="font-bold text-slate-900 text-sm sm:text-base">2. Subject-Wise Valuation Progress</h4>
+            </div>
+            <span class="text-xs font-semibold text-slate-400">Total: {{ subject_stats|length }} Subjects</span>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm border-collapse">
+                <thead>
+                    <tr class="bg-stone-50/40 text-slate-500 text-xs uppercase font-bold tracking-wider border-b border-stone-100">
+                        <th class="py-4 px-6">Subject</th>
+                        <th class="py-4 px-6">Department</th>
+                        <th class="py-4 px-6">Total Scripts</th>
+                        <th class="py-4 px-6">Completed</th>
+                        <th class="py-4 px-6">In Progress</th>
+                        <th class="py-4 px-6">Pending</th>
+                        <th class="py-4 px-6 w-56">Progress</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-stone-100 text-xs">
+                    {% for sub in subject_stats %}
+                    <tr class="hover:bg-warm-50/40 transition">
+                        <td class="py-4 px-6">
+                            <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-brand-50 text-brand-700 border border-brand-200 mb-0.5">
+                                {{ sub.code }}
+                            </span>
+                            <span class="text-sm font-bold text-slate-900 block">{{ sub.name }}</span>
+                        </td>
+                        <td class="py-4 px-6 text-slate-600 font-medium">{{ sub.department }}</td>
+                        <td class="py-4 px-6 font-mono font-bold text-slate-800 text-sm">{{ sub.total }}</td>
+                        <td class="py-4 px-6">
+                            <span class="inline-flex items-center px-2.5 py-1 rounded-full font-mono font-bold text-emerald-800 bg-emerald-50 border border-emerald-200">
+                                {{ sub.submitted }}
+                            </span>
+                        </td>
+                        <td class="py-4 px-6">
+                            <span class="inline-flex items-center px-2.5 py-1 rounded-full font-mono font-bold text-warm-800 bg-warm-50 border border-warm-200">
+                                {{ sub.in_progress }}
+                            </span>
+                        </td>
+                        <td class="py-4 px-6 font-mono text-slate-400 font-bold">{{ sub.pending }}</td>
+                        <td class="py-4 px-6">
+                            <div class="flex items-center space-x-3">
+                                <div class="w-full bg-stone-100 rounded-full h-2.5 overflow-hidden">
+                                    <div class="bg-brand-600 h-2.5 rounded-full transition-all duration-500" style="width: {{ sub.percentage }}%"></div>
+                                </div>
+                                <span class="font-mono font-bold text-xs text-slate-700 w-12 text-right">{{ sub.percentage }}%</span>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="py-8 text-center text-xs text-slate-400">
+                            No subject assignment records found.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 3. EXAMINER-WISE WORKLOAD & COMPLETION -->
+    <div class="bg-white rounded-3xl border border-stone-200/90 shadow-soft overflow-hidden">
+        <div class="px-6 py-4.5 bg-stone-50/70 border-b border-stone-100 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-purple-600"></span>
+                <h4 class="font-bold text-slate-900 text-sm sm:text-base">3. Examiner-Wise Workload & Completion</h4>
+            </div>
+            <span class="text-xs font-semibold text-slate-400">Total: {{ examiner_stats|length }} Faculty</span>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm border-collapse">
+                <thead>
+                    <tr class="bg-stone-50/40 text-slate-500 text-xs uppercase font-bold tracking-wider border-b border-stone-100">
+                        <th class="py-4 px-6">Examiner Name</th>
+                        <th class="py-4 px-6">Staff ID & Department</th>
+                        <th class="py-4 px-6">Total Assigned</th>
+                        <th class="py-4 px-6">Submitted (Locked)</th>
+                        <th class="py-4 px-6">In Progress (Draft)</th>
+                        <th class="py-4 px-6">Pending</th>
+                        <th class="py-4 px-6 w-56">Completion Rate</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-stone-100 text-xs">
+                    {% for exp in examiner_stats %}
+                    <tr class="hover:bg-warm-50/40 transition">
+                        <td class="py-4 px-6 font-bold text-slate-900 text-sm">{{ exp.name }}</td>
+                        <td class="py-4 px-6 text-slate-600 font-mono">
+                            {{ exp.staff_id }} &bull; {{ exp.department }}
+                        </td>
+                        <td class="py-4 px-6 font-mono font-bold text-slate-800 text-sm">{{ exp.total }}</td>
+                        <td class="py-4 px-6">
+                            <span class="inline-flex items-center px-2.5 py-1 rounded-full font-mono font-bold text-emerald-800 bg-emerald-50 border border-emerald-200">
+                                {{ exp.submitted }}
+                            </span>
+                        </td>
+                        <td class="py-4 px-6">
+                            <span class="inline-flex items-center px-2.5 py-1 rounded-full font-mono font-bold text-warm-800 bg-warm-50 border border-warm-200">
+                                {{ exp.in_progress }}
+                            </span>
+                        </td>
+                        <td class="py-4 px-6 font-mono text-slate-400 font-bold">{{ exp.pending }}</td>
+                        <td class="py-4 px-6">
+                            <div class="flex items-center space-x-3">
+                                <div class="w-full bg-stone-100 rounded-full h-2.5 overflow-hidden">
+                                    <div class="bg-purple-600 h-2.5 rounded-full transition-all duration-500" style="width: {{ exp.percentage }}%"></div>
+                                </div>
+                                <span class="font-mono font-bold text-xs text-slate-700 w-12 text-right">{{ exp.percentage }}%</span>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="py-8 text-center text-xs text-slate-400">
+                            No examiner workload records found.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

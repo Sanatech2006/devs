@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+
+{% block title %}Delete Assignment - DEVS | Cambridge Education{% endblock %}
+{% block page_title %}Confirm Script Assignment Deletion{% endblock %}
+
+{% block content %}
+<div class="max-w-md mx-auto mt-12">
+    <div class="bg-white rounded-3xl border border-rose-200/90 shadow-soft p-7 sm:p-8 text-center">
+        <div class="w-16 h-16 rounded-2xl bg-rose-50 text-rose-600 border border-rose-200 flex items-center justify-center mx-auto mb-5 text-2xl shadow-sm">
+            🗑️
+        </div>
+        <h3 class="text-xl font-black text-slate-900 mb-2">Remove Script Assignment</h3>
+        <p class="text-xs sm:text-sm text-slate-600 mb-6 leading-relaxed">
+            Are you sure you want to remove assignment for student <span class="font-bold text-brand-700 font-mono bg-brand-50 px-2 py-0.5 rounded border border-brand-200">{{ assignment.student.register_number }}</span> ({{ assignment.subject.subject_code }}) from examiner <span class="font-bold text-slate-900">{{ assignment.examiner.username }}</span>?
+        </p>
+
+        <form method="POST" class="flex justify-center space-x-3">
+            {% csrf_token %}
+            <a href="{% url 'valuation:assignment_list' %}" class="btn-pill-secondary text-xs font-semibold py-2.5 px-5">
+                Cancel
+            </a>
+            <button type="submit" class="btn-pill-secondary text-xs font-bold py-2.5 px-5 bg-rose-600 hover:bg-rose-700 text-white border-transparent shadow-sm">
+                Confirm Remove
+            </button>
+        </form>
+    </div>
+</div>
+{% endblock %}

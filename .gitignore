@@ -1,0 +1,9 @@
+*.pyc
+__pycache__/
+*.sqlite3
+pgdata/
+.env
+.DS_Store
+*.log
+static_root/
+media/
