@@ -1,3 +1,4 @@
+from django.core.validators import MinValueValidator
 from django.db import models
 
 
@@ -12,6 +13,7 @@ class Student(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
+        db_table = 'student_management'
         ordering = ['register_number']
         verbose_name = 'Student'
         verbose_name_plural = 'Students'
@@ -37,6 +39,7 @@ class Examination(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
+        db_table = 'examination'
         ordering = ['-start_date', 'examination_name']
         verbose_name = 'Examination'
         verbose_name_plural = 'Examinations'
@@ -51,13 +54,19 @@ class Subject(models.Model):
     department = models.CharField(max_length=100)
     semester = models.PositiveSmallIntegerField(default=1)
     maximum_total_marks = models.DecimalField(max_digits=5, decimal_places=2, default=100.00)
+    packet_number = models.IntegerField(
+        default=1,
+        validators=[MinValueValidator(1)],
+        help_text="Mandatory examination script packet number (e.g. 101, 102)"
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
+        db_table = 'subject'
         ordering = ['subject_code']
         verbose_name = 'Subject'
         verbose_name_plural = 'Subjects'
 
     def __str__(self):
-        return f"{self.subject_code} - {self.subject_name} (Sem {self.semester})"
+        return f"{self.subject_code} - {self.subject_name} (Packet {self.packet_number}, Sem {self.semester})"

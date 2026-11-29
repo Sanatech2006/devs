@@ -1,0 +1,315 @@
+{% extends 'base.html' %}
+
+{% block title %}Bulk Upload Subjects - DEVS{% endblock %}
+{% block page_title %}Subject Curriculum Bulk Ingestion{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto space-y-7 py-4">
+
+    <!-- TOP BREADCRUMB / ACTION HEADER -->
+    <div class="flex items-center justify-between">
+        <a href="{% url 'academics:subject_list' %}" class="inline-flex items-center text-xs font-semibold text-slate-500 hover:text-slate-800 transition">
+            <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+            Back to Subjects Hub
+        </a>
+        <div class="flex items-center gap-2">
+            <a href="{% url 'academics:subject_download_template' %}" class="btn-pill-orange text-xs font-bold py-1.5 px-4 flex items-center gap-1.5">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                <span>Download Excel Template (.XLSX)</span>
+            </a>
+            <a href="{% url 'academics:subject_create' %}" class="btn-pill-secondary text-xs py-1.5 px-3.5">
+                + Add Single Subject &rarr;
+            </a>
+        </div>
+    </div>
+
+    <!-- INSTRUCTIONS BANNER -->
+    <div class="bg-gradient-to-r from-blue-900 to-slate-900 text-white p-6 sm:p-7 rounded-3xl shadow-soft">
+        <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+            <div>
+                <span class="inline-block px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-brand-500/20 text-brand-300 border border-brand-400/30 mb-2">
+                    Curriculum Management &bull; 2-Stage Verification
+                </span>
+                <h2 class="text-xl sm:text-2xl font-black tracking-tight text-white">Batch Upload Examination Subjects</h2>
+                <p class="text-xs sm:text-sm text-slate-300 mt-1 max-w-2xl leading-relaxed">
+                    Upload curriculum subjects in bulk using standard Microsoft Excel (.xlsx) spreadsheets. All parameters including <strong>Packet Number</strong> and <strong>Maximum Total Marks</strong> are pre-validated before any records are committed to the database.
+                </p>
+            </div>
+            <div class="p-3.5 bg-white/10 rounded-2xl border border-white/10 backdrop-blur-sm text-xs space-y-1 text-slate-200">
+                <p class="font-bold text-white flex items-center gap-1.5">
+                    <svg class="w-4 h-4 text-emerald-400" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+                    Supported Formats:
+                </p>
+                <code class="block font-mono text-[11px] bg-slate-950/60 px-2.5 py-1 rounded-lg text-emerald-300">Microsoft Excel Workbook (.xlsx)</code>
+                <code class="block font-mono text-[11px] bg-slate-950/60 px-2.5 py-1 rounded-lg text-emerald-300">Comma-Separated Values (.csv)</code>
+            </div>
+        </div>
+    </div>
+
+    <!-- REQUIRED FORMAT REFERENCE TABLE -->
+    <div class="bg-white rounded-3xl border border-stone-200/90 shadow-soft p-6">
+        <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider mb-3 flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-brand-600"></span>
+            <span>Required Spreadsheet Column Structure (All Fields Mandatory)</span>
+        </h3>
+        <div class="overflow-x-auto rounded-2xl border border-stone-200">
+            <table class="w-full text-left text-xs border-collapse">
+                <thead>
+                    <tr class="bg-stone-50 text-slate-600 font-bold uppercase tracking-wider border-b border-stone-200">
+                        <th class="py-3 px-4">Column Header</th>
+                        <th class="py-3 px-4">Required</th>
+                        <th class="py-3 px-4">Accepted Variations</th>
+                        <th class="py-3 px-4">Validation Constraints & Example</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-stone-100 font-mono text-[11px]">
+                    <tr class="hover:bg-warm-50/40">
+                        <td class="py-2.5 px-4 font-bold text-brand-700">Subject Code</td>
+                        <td class="py-2.5 px-4"><span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 font-bold border border-rose-200">Yes (Mandatory)</span></td>
+                        <td class="py-2.5 px-4 text-slate-500">subject_code, code, sub_code</td>
+                        <td class="py-2.5 px-4 text-slate-800 font-sans">Unique uppercase code (e.g. <code class="font-mono text-brand-600">CS301</code>)</td>
+                    </tr>
+                    <tr class="hover:bg-warm-50/40">
+                        <td class="py-2.5 px-4 font-bold text-brand-700">Subject Name</td>
+                        <td class="py-2.5 px-4"><span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 font-bold border border-rose-200">Yes (Mandatory)</span></td>
+                        <td class="py-2.5 px-4 text-slate-500">subject_name, name, title</td>
+                        <td class="py-2.5 px-4 text-slate-800 font-sans">Full course name (e.g. Database Management Systems)</td>
+                    </tr>
+                    <tr class="hover:bg-warm-50/40">
+                        <td class="py-2.5 px-4 font-bold text-brand-700">Department</td>
+                        <td class="py-2.5 px-4"><span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 font-bold border border-rose-200">Yes (Mandatory)</span></td>
+                        <td class="py-2.5 px-4 text-slate-500">department, dept, branch</td>
+                        <td class="py-2.5 px-4 text-slate-800 font-sans">Academic department (e.g. Computer Science and Engineering)</td>
+                    </tr>
+                    <tr class="hover:bg-warm-50/40">
+                        <td class="py-2.5 px-4 font-bold text-brand-700">Semester</td>
+                        <td class="py-2.5 px-4"><span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 font-bold border border-rose-200">Yes (Mandatory)</span></td>
+                        <td class="py-2.5 px-4 text-slate-500">semester, sem</td>
+                        <td class="py-2.5 px-4 text-slate-800 font-sans">Current semester: integer between <strong>1 and 10</strong></td>
+                    </tr>
+                    <tr class="hover:bg-warm-50/40">
+                        <td class="py-2.5 px-4 font-bold text-brand-700">Maximum Total Marks</td>
+                        <td class="py-2.5 px-4"><span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 font-bold border border-rose-200">Yes (Mandatory)</span></td>
+                        <td class="py-2.5 px-4 text-slate-500">maximum_total_marks, max_marks</td>
+                        <td class="py-2.5 px-4 text-slate-800 font-sans">Total exam marks (e.g. <code class="font-mono text-brand-600">100.0</code>)</td>
+                    </tr>
+                    <tr class="hover:bg-warm-50/40">
+                        <td class="py-2.5 px-4 font-bold text-brand-700">Packet Number</td>
+                        <td class="py-2.5 px-4"><span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 font-bold border border-rose-200">Yes (Mandatory)</span></td>
+                        <td class="py-2.5 px-4 text-slate-500">packet_number, packet_no, packet</td>
+                        <td class="py-2.5 px-4 text-slate-800 font-sans">Examination script packet ID: positive integer (e.g. <code class="font-mono text-brand-600">101</code>)</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- STEP 1: UPLOAD & PRE-VALIDATION FORM -->
+    <div class="bg-white rounded-3xl border border-stone-200/90 shadow-soft overflow-hidden">
+        <div class="px-7 py-5 bg-stone-50/70 border-b border-stone-200/80 flex items-center justify-between">
+            <h3 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+                <span class="w-5 h-5 rounded-full bg-brand-600 text-white flex items-center justify-center text-xs font-bold">1</span>
+                <span>Select & Pre-Validate Excel File</span>
+            </h3>
+            <span class="text-xs text-slate-400">Step 1 of 2: Ingestion & Validation</span>
+        </div>
+
+        <form method="POST" enctype="multipart/form-data" class="p-7 space-y-6">
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+            <div class="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+                {{ form.non_field_errors }}
+            </div>
+            {% endif %}
+
+            <!-- File Upload Zone -->
+            <div class="p-6 rounded-2xl border-2 border-dashed border-stone-200 hover:border-brand-500 bg-stone-50/50 hover:bg-brand-50/20 transition">
+                <div class="flex items-center gap-3 mb-3">
+                    <div class="w-10 h-10 rounded-2xl bg-brand-100 text-brand-600 flex items-center justify-center font-bold text-lg">
+                        📚
+                    </div>
+                    <div>
+                        <label for="subject_file_input" class="block text-sm font-bold text-slate-900 cursor-pointer">Choose Excel (.xlsx) Spreadsheet</label>
+                        <p class="text-xs text-slate-500">All columns (including Packet Number & Max Marks) are mandatory. File size max 10MB.</p>
+                    </div>
+                </div>
+                {{ form.file }}
+                {% if form.file.errors %}
+                <p class="text-xs text-rose-600 mt-2 font-semibold">{{ form.file.errors.0 }}</p>
+                {% endif %}
+            </div>
+
+            <div class="pt-4 border-t border-stone-100 flex items-center justify-between">
+                <a href="{% url 'academics:subject_download_template' %}" class="inline-flex items-center text-xs font-bold text-brand-700 hover:text-brand-900 underline gap-1">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                    Need the formatted template? Download here
+                </a>
+                <button type="submit" class="btn-pill-primary text-xs font-bold py-2.5 px-6 shadow-glow-brand flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+                    <span>Inspect & Preview Subjects</span>
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- STEP 2: PREVIEW & CONFIRMATION SECTION -->
+    {% if preview_rows is not None %}
+    <div class="space-y-6 pt-2">
+        
+        <!-- Summary Metric Badges -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="bg-white p-4.5 rounded-3xl border border-stone-200 shadow-soft text-center">
+                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Total Rows Analyzed</span>
+                <span class="text-2xl font-black text-slate-800 font-mono mt-1 block">{{ summary.total_count }}</span>
+            </div>
+            <div class="bg-white p-4.5 rounded-3xl border border-stone-200 shadow-soft text-center">
+                <span class="text-[10px] font-bold text-emerald-600 uppercase tracking-wider block">Valid Rows (Ready to Import)</span>
+                <span class="text-2xl font-black text-emerald-600 font-mono mt-1 block">{{ summary.valid_count }}</span>
+            </div>
+            <div class="bg-white p-4.5 rounded-3xl border border-stone-200 shadow-soft text-center">
+                <span class="text-[10px] font-bold text-rose-600 uppercase tracking-wider block">Invalid Rows (Validation Errors)</span>
+                <span class="text-2xl font-black text-rose-600 font-mono mt-1 block">{{ summary.error_count }}</span>
+            </div>
+        </div>
+
+        <!-- Decision Banner -->
+        {% if can_confirm %}
+        <div class="p-6 rounded-3xl bg-emerald-50 border border-emerald-200 shadow-soft">
+            <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-2xl bg-emerald-600 text-white flex items-center justify-center font-bold text-lg">
+                        ✓
+                    </div>
+                    <div>
+                        <h4 class="text-sm font-bold text-emerald-950">Pre-Validation Succeeded: All Subject Records Are Valid</h4>
+                        <p class="text-xs text-emerald-800 mt-0.5">
+                            Every row meets curriculum and packet validation rules. Click below to confirm and commit these <strong>{{ summary.valid_count }}</strong> subjects into the permanent database.
+                        </p>
+                    </div>
+                </div>
+                <form method="POST" action="{% url 'academics:subject_bulk_confirm' %}" class="flex-shrink-0">
+                    {% csrf_token %}
+                    <button type="submit" class="btn-pill-primary text-xs font-bold py-3 px-6 shadow-glow-brand bg-emerald-600 hover:bg-emerald-700 flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                        <span>Confirm & Import {{ summary.valid_count }} Subjects</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+        {% else %}
+        <div class="p-6 rounded-3xl bg-rose-50 border border-rose-200 shadow-soft">
+            <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-2xl bg-rose-600 text-white flex items-center justify-center font-bold text-lg">
+                        ✕
+                    </div>
+                    <div>
+                        <h4 class="text-sm font-bold text-rose-950">Database Insertion Blocked: Validation Errors Detected</h4>
+                        <p class="text-xs text-rose-800 mt-0.5">
+                            To ensure database consistency, partial uploads are not permitted. Please review the highlighted issues in the table below, correct your spreadsheet, and upload again.
+                        </p>
+                    </div>
+                </div>
+                <a href="{% url 'academics:subject_bulk_upload' %}" class="btn-pill-secondary text-xs py-2.5 px-4 font-bold flex-shrink-0">
+                    Upload Corrected File
+                </a>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Interactive Preview Table -->
+        <div class="bg-white rounded-3xl border border-stone-200/90 shadow-soft overflow-hidden">
+            <div class="px-6 py-4 bg-stone-50 border-b border-stone-200 flex items-center justify-between">
+                <h4 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-brand-600"></span>
+                    <span>Spreadsheet Subjects Preview Table ({{ preview_rows|length }} Rows)</span>
+                </h4>
+                <span class="text-xs text-slate-500">Green = Valid &bull; Red = Invalid</span>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs border-collapse">
+                    <thead>
+                        <tr class="bg-stone-50/70 text-slate-600 uppercase font-bold tracking-wider border-b border-stone-200">
+                            <th class="py-3 px-4 w-12 text-center">Row</th>
+                            <th class="py-3 px-4 w-28">Status</th>
+                            <th class="py-3 px-4">Subject Code</th>
+                            <th class="py-3 px-4">Subject Name</th>
+                            <th class="py-3 px-4">Department</th>
+                            <th class="py-3 px-4 w-20 text-center">Sem</th>
+                            <th class="py-3 px-4 w-24 text-center">Max Marks</th>
+                            <th class="py-3 px-4 w-24 text-center">Packet No</th>
+                            <th class="py-3 px-4">Validation Notes / Issues</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-stone-100 font-sans">
+                        {% for item in preview_rows %}
+                        <tr class="{% if not item.is_valid %}bg-rose-50/40 hover:bg-rose-50/70{% else %}hover:bg-emerald-50/20{% endif %} transition">
+                            <td class="py-3 px-4 font-mono text-slate-400 text-center">#{{ item.row_num }}</td>
+                            <td class="py-3 px-4">
+                                {% if item.is_valid %}
+                                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                                    ✓ Valid
+                                </span>
+                                {% else %}
+                                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-200">
+                                    ✕ Invalid
+                                </span>
+                                {% endif %}
+                            </td>
+                            <td class="py-3 px-4 font-mono font-bold {% if not item.subject_code %}text-rose-500 italic{% else %}text-brand-700{% endif %}">
+                                {{ item.subject_code|default:"[Missing]" }}
+                            </td>
+                            <td class="py-3 px-4 font-semibold {% if not item.subject_name %}text-rose-500 italic{% else %}text-slate-900{% endif %}">
+                                {{ item.subject_name|default:"[Missing]" }}
+                            </td>
+                            <td class="py-3 px-4 text-slate-600">
+                                {{ item.department|default:"[No Dept]" }}
+                            </td>
+                            <td class="py-3 px-4 font-mono font-bold text-center {% if not item.semester %}text-rose-600{% else %}text-slate-700{% endif %}">
+                                {{ item.semester|default:"-" }}
+                            </td>
+                            <td class="py-3 px-4 font-mono font-bold text-center text-slate-700">
+                                {{ item.maximum_total_marks|default:"-" }}
+                            </td>
+                            <td class="py-3 px-4 font-mono font-bold text-center {% if not item.packet_number %}text-rose-600{% else %}text-brand-700 bg-brand-50/60 rounded-xl{% endif %}">
+                                {{ item.packet_number|default:"-" }}
+                            </td>
+                            <td class="py-3 px-4">
+                                {% if item.errors %}
+                                <ul class="list-disc list-inside text-rose-700 text-[11px] font-semibold space-y-0.5">
+                                    {% for err in item.errors %}
+                                    <li>{{ err }}</li>
+                                    {% endfor %}
+                                </ul>
+                                {% else %}
+                                <span class="text-emerald-700 text-[11px] font-medium flex items-center gap-1">
+                                    Ready for database insertion
+                                </span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            
+            {% if can_confirm %}
+            <div class="px-6 py-4 bg-stone-50/70 border-t border-stone-200 flex items-center justify-between">
+                <span class="text-xs text-slate-500">All {{ summary.valid_count }} subject records are verified.</span>
+                <form method="POST" action="{% url 'academics:subject_bulk_confirm' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn-pill-primary text-xs font-bold py-2 px-5 bg-emerald-600 hover:bg-emerald-700 shadow-glow-brand flex items-center gap-2">
+                        <span>Confirm & Import to Database</span>
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+                    </button>
+                </form>
+            </div>
+            {% endif %}
+        </div>
+
+    </div>
+    {% endif %}
+
+</div>
+{% endblock %}

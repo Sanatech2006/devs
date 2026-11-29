@@ -9,15 +9,19 @@ from django.core.files.base import ContentFile
 from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
 from django.db.models import Count, Q, Sum
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 
+from academics.excel_utils import generate_excel_workbook, read_spreadsheet_rows, workbook_to_http_response
 from academics.models import Examination, Student, Subject
 from accounts.decorators import admin_required, examiner_required
 from accounts.models import User
 from .forms import (
     BatchQuestionGenerateForm,
     BulkScriptUploadForm,
+    QuestionBulkUploadForm,
     QuestionForm,
     ReopenEvaluationForm,
     ScriptAssignmentForm,
@@ -208,6 +212,297 @@ def question_delete(request, pk):
     })
 
 
+@admin_required
+def question_download_template(request):
+    """
+    Serves a standardized Microsoft Excel (.xlsx) template for bulk question pattern ingestion.
+    Includes exact columns: Subject Code, Question, Max Marks, Category.
+    """
+    headers = ['Subject Code', 'Question', 'Max Marks', 'Category']
+    sample_rows = [
+        ['CS301', 'Q1', 2.0, 'LOT'],
+        ['CS301', 'Q2', 2.0, 'LOT'],
+        ['CS301', 'Q3', 5.0, 'MOT'],
+        ['CS301', 'Q4', 10.0, 'HOT'],
+        ['CS302', 'Q1', 2.0, 'LOT'],
+        ['CS302', 'Q2', 5.0, 'MOT'],
+        ['CS302', 'Q3', 10.0, 'HOT'],
+    ]
+    wb = generate_excel_workbook(
+        sheet_title="Question Patterns",
+        headers=headers,
+        sample_rows=sample_rows
+    )
+    return workbook_to_http_response(wb, "devs_question_pattern_template.xlsx")
+
+
+@admin_required
+def question_bulk_upload(request):
+    """
+    Step 1: Upload and pre-validate Question Pattern records from an Excel or CSV file.
+    Validates columns: Subject Code, Question, Max Marks, Category (LOT/MOT/HOT).
+    Renders an interactive preview table. If errors are present, saving is blocked.
+    If 100% valid, stores validated rows in the session for explicit admin confirmation.
+    """
+    preview_rows = None
+    summary = None
+    can_confirm = False
+
+    if request.method == 'POST':
+        form = QuestionBulkUploadForm(request.POST, request.FILES)
+        if form.is_valid():
+            uploaded_file = request.FILES['file']
+            try:
+                rows_data = read_spreadsheet_rows(uploaded_file)
+            except Exception as e:
+                messages.error(request, f"Error reading file '{uploaded_file.name}': {str(e)}")
+                return render(request, 'valuation/question_bulk_upload.html', {'form': form})
+
+            if not rows_data or len(rows_data) < 2:
+                messages.error(request, "The uploaded file is empty or missing a header row with data rows.")
+                return render(request, 'valuation/question_bulk_upload.html', {'form': form})
+
+            # Normalize headers
+            def normalize_header(h):
+                if h is None:
+                    return ''
+                s = str(h).strip().lower().replace('_', ' ').replace('-', ' ')
+                if any(x in s for x in ['subject code', 'code', 'sub code', 'course code']):
+                    return 'subject_code'
+                if any(x in s for x in ['question', 'question number', 'qno', 'q_no', 'q no']):
+                    return 'question'
+                if any(x in s for x in ['max marks', 'maximum marks', 'marks', 'max_marks', 'maximum_marks']):
+                    return 'max_marks'
+                if any(x in s for x in ['category', 'cat', 'bloom', 'blooms']):
+                    return 'category'
+                return s
+
+            raw_headers = rows_data[0]
+            header_map = {}
+            for col_idx, col_name in enumerate(raw_headers):
+                norm = normalize_header(col_name)
+                if norm in ['subject_code', 'question', 'max_marks', 'category'] and norm not in header_map:
+                    header_map[norm] = col_idx
+
+            required_cols = ['subject_code', 'question', 'max_marks', 'category']
+            missing_cols = [c for c in required_cols if c not in header_map]
+            if missing_cols:
+                friendly_names = {
+                    'subject_code': 'Subject Code',
+                    'question': 'Question',
+                    'max_marks': 'Max Marks',
+                    'category': 'Category'
+                }
+                missing_str = ', '.join([friendly_names.get(c, c) for c in missing_cols])
+                messages.error(
+                    request,
+                    f"Uploaded file is missing required columns: {missing_str}. All 4 columns (Subject Code, Question, Max Marks, Category) are strictly mandatory."
+                )
+                return render(request, 'valuation/question_bulk_upload.html', {
+                    'form': form,
+                    'preview_rows': None,
+                    'summary': None,
+                    'can_confirm': False,
+                })
+
+            preview_rows = []
+            seen_in_file = set()
+
+            # Pre-fetch existing subjects into dictionary for fast lookup
+            existing_subjects = {s.subject_code.upper(): s for s in Subject.objects.all()}
+            # Pre-fetch existing questions for quick collision check
+            existing_questions = set(
+                Question.objects.values_list('subject__subject_code', 'question_number')
+            )
+            existing_questions_set = {
+                (sub_code.upper(), q_num.strip().upper())
+                for sub_code, q_num in existing_questions
+            }
+
+            for row_idx, row in enumerate(rows_data[1:], start=2):
+                if not row or all(v is None or str(v).strip() == '' for v in row):
+                    continue
+
+                def get_val(col_key):
+                    idx = header_map.get(col_key)
+                    if idx is not None and idx < len(row) and row[idx] is not None:
+                        return str(row[idx]).strip()
+                    return ''
+
+                raw_subject_code = get_val('subject_code')
+                raw_question = get_val('question')
+                raw_max_marks = get_val('max_marks')
+                raw_category = get_val('category')
+
+                row_errors = []
+                subject_obj = None
+
+                # 1. Subject Code validation
+                if not raw_subject_code:
+                    row_errors.append("Subject Code is mandatory.")
+                else:
+                    sub_key = raw_subject_code.upper()
+                    subject_obj = existing_subjects.get(sub_key)
+                    if not subject_obj:
+                        row_errors.append(f"Subject with code '{raw_subject_code}' does not exist in the database.")
+
+                # 2. Question validation
+                if not raw_question:
+                    row_errors.append("Question is mandatory.")
+                else:
+                    if len(raw_question) > 20:
+                        row_errors.append(f"Question '{raw_question}' exceeds maximum length of 20 characters.")
+
+                    if raw_subject_code:
+                        file_pair = (raw_subject_code.upper(), raw_question.upper())
+                        if file_pair in seen_in_file:
+                            row_errors.append(f"Duplicate question '{raw_question}' for subject '{raw_subject_code}' within this uploaded file.")
+                        else:
+                            seen_in_file.add(file_pair)
+
+                        if subject_obj and (subject_obj.subject_code.upper(), raw_question.upper()) in existing_questions_set:
+                            row_errors.append(f"Question '{raw_question}' already exists in database for subject '{subject_obj.subject_code}'.")
+
+                # 3. Max Marks validation
+                max_marks_val = None
+                if not raw_max_marks:
+                    row_errors.append("Max Marks is mandatory.")
+                else:
+                    try:
+                        max_marks_val = Decimal(str(raw_max_marks))
+                        if max_marks_val < Decimal('0.5'):
+                            row_errors.append(f"Max Marks must be at least 0.5 (got '{raw_max_marks}').")
+                    except (InvalidOperation, ValueError, TypeError):
+                        row_errors.append(f"Max Marks must be a valid number (got '{raw_max_marks}').")
+
+                # 4. Category validation (must accept only LOT, MOT, or HOT - case-insensitive)
+                cat_val = None
+                if not raw_category:
+                    row_errors.append("Category is mandatory.")
+                else:
+                    cat_upper = raw_category.strip().upper()
+                    if cat_upper not in ['LOT', 'MOT', 'HOT']:
+                        row_errors.append(f"Category must be LOT, MOT, or HOT (got '{raw_category}').")
+                    else:
+                        cat_val = cat_upper
+
+                is_valid = (len(row_errors) == 0)
+                preview_rows.append({
+                    'row_num': row_idx,
+                    'subject_code': subject_obj.subject_code if subject_obj else raw_subject_code.upper(),
+                    'subject_name': subject_obj.subject_name if subject_obj else None,
+                    'question': raw_question,
+                    'max_marks': str(max_marks_val) if max_marks_val is not None else raw_max_marks,
+                    'category': cat_val if cat_val else raw_category,
+                    'is_valid': is_valid,
+                    'errors': row_errors,
+                })
+
+            total_count = len(preview_rows)
+            valid_count = sum(1 for r in preview_rows if r['is_valid'])
+            error_count = total_count - valid_count
+            has_errors = (error_count > 0)
+            can_confirm = (not has_errors and total_count > 0)
+
+            summary = {
+                'total_count': total_count,
+                'valid_count': valid_count,
+                'error_count': error_count,
+                'has_errors': has_errors,
+            }
+
+            if can_confirm:
+                request.session['question_preview_data'] = [
+                    {
+                        'subject_code': r['subject_code'],
+                        'question': r['question'],
+                        'max_marks': str(r['max_marks']),
+                        'category': r['category'],
+                    }
+                    for r in preview_rows
+                ]
+                messages.success(
+                    request,
+                    f"Spreadsheet validated successfully! All {total_count} question records are valid. Please review the preview table and click 'Confirm & Import to Database' below."
+                )
+            else:
+                request.session.pop('question_preview_data', None)
+                if total_count == 0:
+                    messages.warning(request, "No data rows were found in the uploaded file.")
+                else:
+                    messages.error(
+                        request,
+                        f"Validation Failed: {error_count} of {total_count} rows contain errors. No questions were saved. Please review the highlighted errors below, correct your spreadsheet, and upload again."
+                    )
+    else:
+        request.session.pop('question_preview_data', None)
+        form = QuestionBulkUploadForm()
+
+    return render(request, 'valuation/question_bulk_upload.html', {
+        'form': form,
+        'preview_rows': preview_rows,
+        'summary': summary,
+        'can_confirm': can_confirm,
+    })
+
+
+@admin_required
+def question_bulk_confirm(request):
+    """
+    Step 2: Commit verified question pattern records from session to the database.
+    Wrapped in an atomic transaction to guarantee zero partial insertions.
+    """
+    if request.method != 'POST':
+        return redirect('valuation:question_bulk_upload')
+
+    records = request.session.pop('question_preview_data', None)
+    if not records:
+        messages.error(
+            request,
+            "No pending preview data found to confirm, or the verification session expired. Please re-upload your Excel file."
+        )
+        return redirect('valuation:question_bulk_upload')
+
+    try:
+        with transaction.atomic():
+            subjects_by_code = {
+                s.subject_code.upper(): s
+                for s in Subject.objects.filter(
+                    subject_code__in=[r['subject_code'] for r in records]
+                )
+            }
+
+            subject_order_map = {}
+            questions_to_create = []
+
+            for r in records:
+                sub = subjects_by_code[r['subject_code'].upper()]
+                if sub.id not in subject_order_map:
+                    last_order = sub.questions.order_by('-display_order').values_list('display_order', flat=True).first() or 0
+                    subject_order_map[sub.id] = last_order
+                subject_order_map[sub.id] += 1
+
+                questions_to_create.append(Question(
+                    subject=sub,
+                    question_number=r['question'],
+                    category=r['category'],
+                    maximum_marks=Decimal(r['max_marks']),
+                    display_order=subject_order_map[sub.id],
+                    is_compulsory=True
+                ))
+
+            Question.objects.bulk_create(questions_to_create)
+
+        messages.success(
+            request,
+            f"Bulk Upload Successful: {len(questions_to_create)} question pattern record(s) have been permanently saved across {len(subject_order_map)} subject(s)."
+        )
+        return redirect('valuation:question_hub')
+    except Exception as e:
+        messages.error(request, f"An unexpected database error occurred during import: {str(e)}")
+        return redirect('valuation:question_bulk_upload')
+
+
 # ==============================================================================
 # SCRIPT ASSIGNMENT MANAGEMENT (ADMIN)
 # ==============================================================================
@@ -344,12 +639,46 @@ def assignment_delete(request, pk):
     })
 
 
+def extract_pdf_pages_to_images(pdf_path, register_number):
+    """
+    Automatically rasterize pages of an uploaded answer script PDF into high-res
+    150 DPI JPEG images so the booklet swiper can display the student's exact pages.
+    """
+    try:
+        try:
+            import pymupdf as fitz
+        except ImportError:
+            import fitz
+        from django.conf import settings
+        out_dir = os.path.join(settings.MEDIA_ROOT, 'scanned_scripts', str(register_number).strip().upper())
+        os.makedirs(out_dir, exist_ok=True)
+        doc = fitz.open(pdf_path)
+        page_count = len(doc)
+        for i in range(page_count):
+            page = doc.load_page(i)
+            pix = page.get_pixmap(dpi=150)
+            target_file = os.path.join(out_dir, f"page_{i+1}.jpg")
+            pix.save(target_file)
+        doc.close()
+        return page_count
+    except Exception as e:
+        print(f"Notice: Page extraction skipped ({e})")
+        return 0
+
+
 @admin_required
 def assignment_upload_pdf(request, pk):
     assignment = get_object_or_404(
         ScriptAssignment.objects.select_related('student', 'subject', 'examination'),
         pk=pk
     )
+
+    if assignment.evaluation_status == ScriptAssignment.Status.SUBMITTED:
+        messages.error(
+            request,
+            f"Cannot upload or replace scanned script for student '{assignment.student.register_number}'. The evaluation has already been submitted and locked. Reopen the evaluation first if script replacement is authorized."
+        )
+        return redirect('valuation:assignment_list')
 
     if request.method == 'POST':
         pdf_file = request.FILES.get('answer_script_pdf')
@@ -361,9 +690,11 @@ def assignment_upload_pdf(request, pk):
             messages.error(request, "Uploaded file exceeds the maximum 50MB limit.")
         else:
             assignment.answer_script_pdf.save(pdf_file.name, pdf_file, save=True)
+            page_count = extract_pdf_pages_to_images(assignment.answer_script_pdf.path, assignment.student.register_number)
+            page_msg = f" with {page_count} page(s) ready for swiper evaluation" if page_count > 0 else ""
             messages.success(
                 request,
-                f"Successfully uploaded scanned answer script for {assignment.student.register_number} ({assignment.student.student_name})."
+                f"Successfully uploaded scanned answer script for {assignment.student.register_number} ({assignment.student.student_name}){page_msg}."
             )
     return redirect('valuation:assignment_list')
 
@@ -444,6 +775,7 @@ def bulk_upload_scripts(request):
                 if reg_key in existing_assignments:
                     assignment = existing_assignments[reg_key]
                     assignment.answer_script_pdf.save(filename, file_obj, save=True)
+                    extract_pdf_pages_to_images(assignment.answer_script_pdf.path, matched_student.register_number)
                     matched_success.append({
                         'student': matched_student,
                         'filename': filename,
@@ -459,6 +791,7 @@ def bulk_upload_scripts(request):
                         evaluation_status=ScriptAssignment.Status.PENDING
                     )
                     new_assignment.answer_script_pdf.save(filename, file_obj, save=True)
+                    extract_pdf_pages_to_images(new_assignment.answer_script_pdf.path, matched_student.register_number)
                     existing_assignments[reg_key] = new_assignment
                     matched_success.append({
                         'student': matched_student,
@@ -510,7 +843,13 @@ def bulk_upload_scripts(request):
 def examiner_dashboard(request):
     examiner = request.user
 
-    assignments = ScriptAssignment.objects.filter(examiner=examiner).select_related(
+    # Examiners only see answer scripts that have actually been uploaded (PDF attached)
+    # and explicitly assigned to them. Scripts without uploaded booklets or unassigned records are excluded.
+    assignments = ScriptAssignment.objects.filter(
+        examiner=examiner
+    ).exclude(
+        Q(answer_script_pdf__isnull=True) | Q(answer_script_pdf='')
+    ).select_related(
         'examination', 'subject', 'student', 'summary'
     )
 
@@ -565,6 +904,14 @@ def marks_entry(request, assignment_id):
     if assignment.is_locked:
         messages.info(request, "This evaluation has been finalized and submitted. Displaying in read-only mode.")
         return redirect('valuation:marks_view', assignment_id=assignment.id)
+
+    # Guard: Scanned answer script PDF must be uploaded before valuation begins
+    if not assignment.answer_script_pdf:
+        messages.warning(
+            request,
+            f"No scanned answer script has been uploaded yet for student {assignment.student.register_number}. Valuation cannot begin until the physical booklet is uploaded."
+        )
+        return redirect('valuation:examiner_dashboard')
 
     subject = assignment.subject
     questions = subject.questions.all().order_by('display_order', 'id')
@@ -656,6 +1003,8 @@ def marks_entry(request, assignment_id):
 
                     grand_total = lot_total + mot_total + hot_total
 
+                    is_minimal = (request.POST.get('mode') in ['minimal', 'standalone'] or request.GET.get('mode') in ['minimal', 'standalone'] or 'minimal' in request.path)
+
                     if action == 'save_draft':
                         assignment.evaluation_status = ScriptAssignment.Status.IN_PROGRESS
                         assignment.save()
@@ -666,10 +1015,38 @@ def marks_entry(request, assignment_id):
                             action=EvaluationAuditLog.Action.DRAFT_SAVED,
                             remarks=f"Draft saved. Current Grand Total: {grand_total}"
                         )
+
+                        if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+                            return JsonResponse({
+                                'success': True,
+                                'message': f"Draft saved successfully at {timezone.now().strftime('%H:%M:%S')}.",
+                                'grand_total': str(grand_total),
+                                'lot_total': str(lot_total),
+                                'mot_total': str(mot_total),
+                                'hot_total': str(hot_total),
+                                'saved_at': timezone.now().strftime('%H:%M:%S'),
+                            })
+
                         messages.success(request, f"Draft saved successfully at {timezone.now().strftime('%H:%M:%S')}. Current Grand Total: {grand_total}")
-                        return redirect('valuation:marks_entry', assignment_id=assignment.id)
+                        if is_minimal:
+                            redirect_url = reverse('valuation:marks_entry_minimal', kwargs={'assignment_id': assignment.id})
+                        else:
+                            redirect_url = reverse('valuation:marks_entry', kwargs={'assignment_id': assignment.id})
+                        return redirect(redirect_url)
 
                     elif action == 'submit_final':
+                        # Academic rule: Grand total cannot exceed subject maximum total marks
+                        if grand_total > subject.maximum_total_marks:
+                            msg = f"Calculated Grand Total ({grand_total}) exceeds the subject's maximum configured marks ({subject.maximum_total_marks}). Please adjust entered marks before submitting."
+                            if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+                                return JsonResponse({'success': False, 'message': msg}, status=400)
+                            messages.error(request, msg)
+                            if is_minimal:
+                                redirect_url = reverse('valuation:marks_entry_minimal', kwargs={'assignment_id': assignment.id})
+                            else:
+                                redirect_url = reverse('valuation:marks_entry', kwargs={'assignment_id': assignment.id})
+                            return redirect(redirect_url)
+
                         # Final submission
                         now = timezone.now()
                         assignment.evaluation_status = ScriptAssignment.Status.SUBMITTED
@@ -698,11 +1075,20 @@ def marks_entry(request, assignment_id):
                             request,
                             f"Evaluation for student {assignment.student.register_number} successfully submitted! Grand Total: {grand_total}. Marks are now locked."
                         )
-                        return redirect('valuation:marks_view', assignment_id=assignment.id)
+                        redirect_url = reverse('valuation:marks_view', kwargs={'assignment_id': assignment.id})
+                        return redirect(redirect_url)
 
             except Exception as e:
+                if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+                    return JsonResponse({'success': False, 'message': str(e)}, status=500)
                 messages.error(request, f"An error occurred while saving marks: {str(e)}")
         else:
+            if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+                return JsonResponse({
+                    'success': False,
+                    'message': "Please correct the highlighted errors.",
+                    'errors': {str(k): str(v) for k, v in errors.items()}
+                }, status=400)
             messages.error(request, "Please correct the highlighted errors in the marks entry form.")
 
     # Calculate current display totals
@@ -711,7 +1097,36 @@ def marks_entry(request, assignment_id):
     current_hot = sum(existing_marks.get(q.id, Decimal('0')) for q in hot_questions)
     current_grand = current_lot + current_mot + current_hot
 
-    return render(request, 'valuation/marks_entry.html', {
+    # Detect available pages for this student
+    student_reg = assignment.student.register_number.strip().upper()
+    from django.conf import settings
+    scanned_dir = os.path.join(settings.MEDIA_ROOT, 'scanned_scripts', student_reg)
+    available_pages = []
+    if os.path.exists(scanned_dir):
+        for f in sorted(os.listdir(scanned_dir)):
+            if f.startswith('page_') and f.endswith('.jpg'):
+                try:
+                    num = int(f.replace('page_', '').replace('.jpg', ''))
+                    available_pages.append(num)
+                except ValueError:
+                    pass
+    if not available_pages and assignment.answer_script_pdf:
+        try:
+            if os.path.exists(assignment.answer_script_pdf.path):
+                cnt = extract_pdf_pages_to_images(assignment.answer_script_pdf.path, student_reg)
+                if cnt > 0:
+                    available_pages = list(range(1, cnt + 1))
+        except Exception:
+            pass
+    if not available_pages:
+        available_pages = []
+    else:
+        available_pages = sorted(list(set(available_pages)))
+
+    is_minimal_view = (request.GET.get('mode') in ['minimal', 'standalone'] or 'minimal' in request.path)
+    template_name = 'valuation/marks_entry_minimal.html' if is_minimal_view else 'valuation/marks_entry.html'
+
+    return render(request, template_name, {
         'assignment': assignment,
         'subject': subject,
         'student': assignment.student,
@@ -726,7 +1141,23 @@ def marks_entry(request, assignment_id):
         'current_hot': current_hot,
         'current_grand': current_grand,
         'is_locked': False,
+        'is_minimal': is_minimal_view,
+        'available_pages': available_pages,
+        'total_pages': len(available_pages),
     })
+
+
+@examiner_required
+def marks_entry_minimal(request, assignment_id):
+    """
+    Dedicated view for 'Open PDF in New Tab' displaying ONLY:
+    1. The answer-script PDF viewer (clearly readable, uncompressed, full quality)
+    2. The question-wise marks input boxes positioned on the right
+    All other website elements (sidebar, navigation bar, header, student cards, etc.) are excluded.
+    """
+    request.GET = request.GET.copy()
+    request.GET['mode'] = 'minimal'
+    return marks_entry(request, assignment_id)
 
 
 @examiner_required

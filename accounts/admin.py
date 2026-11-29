@@ -1,18 +1,12 @@
 from django.contrib import admin
-from django.contrib.auth.admin import UserAdmin
 from .models import StaffProfile, User
 
 
 @admin.register(User)
-class CustomUserAdmin(UserAdmin):
-    list_display = ['username', 'email', 'first_name', 'last_name', 'role', 'is_active', 'is_staff']
-    list_filter = ['role', 'is_active', 'is_staff']
-    fieldsets = UserAdmin.fieldsets + (
-        ('DEVS Role', {'fields': ('role',)}),
-    )
-    add_fieldsets = UserAdmin.add_fieldsets + (
-        ('DEVS Role', {'fields': ('role',)}),
-    )
+class CustomUserAdmin(admin.ModelAdmin):
+    list_display = ['username', 'email', 'role', 'is_active', 'date_joined']
+    list_filter = ['role', 'is_active']
+    search_fields = ['username', 'email']
 
 
 @admin.register(StaffProfile)

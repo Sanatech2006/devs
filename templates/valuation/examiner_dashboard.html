@@ -1,12 +1,12 @@
 {% extends 'base.html' %}
 
-{% block title %}Examiner Workspace - DEVS | Cambridge Education{% endblock %}
+{% block title %}Examiner Workspace - DEVS{% endblock %}
 {% block page_title %}My Assigned Answer Scripts{% endblock %}
 
 {% block content %}
 <div class="space-y-7">
     
-    <!-- STAT METRIC CARDS (Using Pastel Highlight Containers from Cambridge Screenshot) -->
+    <!-- STAT METRIC CARDS -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
         
         <!-- Total Assigned (Brand Royal Blue) -->
@@ -58,6 +58,41 @@
         </div>
     </div>
 
+    {% if total_assigned == 0 %}
+    <!-- DEDICATED EMPTY STATE WHEN NO SCRIPTS ARE ASSIGNED -->
+    <div class="bg-white rounded-3xl border border-stone-200/90 shadow-soft p-10 sm:p-14 text-center">
+        <div class="max-w-md mx-auto space-y-5">
+            <div class="w-20 h-20 mx-auto rounded-3xl bg-brand-50 border border-brand-100 flex items-center justify-center text-4xl shadow-inner">
+                📭
+            </div>
+            <div class="space-y-2">
+                <h3 class="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+                    No Answer Scripts Assigned Yet
+                </h3>
+                <p class="text-sm text-slate-500 leading-relaxed">
+                    You currently have no answer scripts in your evaluation queue. When answer scripts are assigned to you, they will appear here for valuation.
+                </p>
+            </div>
+            
+            <div class="pt-2 flex flex-wrap items-center justify-center gap-2">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    Examiner Account Active
+                </span>
+                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-stone-100 text-slate-600 border border-stone-200">
+                    Queue Status: 0 Pending
+                </span>
+            </div>
+
+            <div class="pt-4">
+                <a href="{% url 'valuation:examiner_dashboard' %}" class="btn-pill-primary inline-flex items-center gap-2 text-xs font-bold py-2.5 px-6 shadow-glow-brand">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                    Refresh Queue
+                </a>
+            </div>
+        </div>
+    </div>
+    {% else %}
     <!-- SEARCH & FILTER TOOLBAR -->
     <div class="bg-white p-5 rounded-3xl border border-stone-200/90 shadow-soft flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
         <form method="GET" class="flex flex-wrap items-center gap-3 flex-1 w-full sm:w-auto">
@@ -101,7 +136,7 @@
                         <th class="py-4 px-5">Examination</th>
                         <th class="py-4 px-5">Evaluation Status</th>
                         <th class="py-4 px-5">Grand Total</th>
-                        <th class="py-4 px-5 text-right">Action</th>
+                        <th class="py-4 px-5 text-right col-actions w-44">Action</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-stone-100 text-xs">
@@ -156,22 +191,27 @@
                             <span class="text-slate-400 font-normal">&mdash;</span>
                             {% endif %}
                         </td>
-                        <td class="py-4 px-5 text-right">
-                            {% if a.evaluation_status == 'SUBMITTED' %}
-                            <a href="{% url 'valuation:marks_view' a.id %}" class="btn-pill-secondary text-xs py-1.5 px-3.5 font-bold">
-                                View Marks
-                            </a>
-                            {% else %}
-                            <a href="{% url 'valuation:marks_entry' a.id %}" class="btn-pill-primary text-xs py-1.5 px-4 font-bold shadow-glow-brand">
-                                {% if a.evaluation_status == 'IN_PROGRESS' %}Continue Valuation &rarr;{% else %}Start Valuation &rarr;{% endif %}
-                            </a>
-                            {% endif %}
+                        <td class="py-4 px-5 col-actions">
+                            <div class="table-actions">
+                                {% if a.evaluation_status == 'SUBMITTED' %}
+                                <a href="{% url 'valuation:marks_view' a.id %}" class="btn-action btn-action-secondary" title="View marks evaluation">
+                                    View Marks
+                                </a>
+                                {% else %}
+                                <a href="{% url 'valuation:marks_entry' a.id %}" class="btn-action btn-action-primary" title="Evaluate script">
+                                    {% if a.evaluation_status == 'IN_PROGRESS' %}Continue Valuation &rarr;{% else %}Start Valuation &rarr;{% endif %}
+                                </a>
+                                {% endif %}
+                            </div>
                         </td>
                     </tr>
                     {% empty %}
                     <tr>
                         <td colspan="8" class="py-12 text-center text-slate-400">
-                            No answer scripts currently assigned matching the filter criteria.
+                            <div class="space-y-1">
+                                <p class="font-medium">No answer scripts match the specified search or filter criteria.</p>
+                                <a href="{% url 'valuation:examiner_dashboard' %}" class="text-brand-600 hover:underline font-semibold text-xs inline-block mt-1">Clear Filters</a>
+                            </div>
                         </td>
                     </tr>
                     {% endfor %}
@@ -199,5 +239,6 @@
         </div>
         {% endif %}
     </div>
+    {% endif %}
 </div>
 {% endblock %}

@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 
-{% block title %}Student Mark Sheets - DEVS | Cambridge Education{% endblock %}
-{% block page_title %}Student Valuation Mark Sheets Report{% endblock %}
+{% block title %}Student Mark Sheets - DEVS{% endblock %}
+{% block page_title %}Student Mark Sheets{% endblock %}
 
 {% block content %}
 <div class="space-y-7">
@@ -113,7 +113,7 @@
                         <th class="py-4 px-4 text-center">HOT</th>
                         <th class="py-4 px-5 text-center">Grand Total</th>
                         <th class="py-4 px-4">Status</th>
-                        <th class="py-4 px-5 text-right">Action</th>
+                        <th class="py-4 px-5 text-right col-actions w-36">Action</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-stone-100 text-xs">
@@ -181,10 +181,12 @@
                             </span>
                             {% endif %}
                         </td>
-                        <td class="py-3.5 px-5 text-right">
-                            <a href="{% url 'valuation:marks_view' a.id %}" class="btn-pill-secondary text-xs py-1.5 px-3.5 font-bold">
-                                View Sheet
-                            </a>
+                        <td class="py-3.5 px-5 col-actions">
+                            <div class="table-actions">
+                                <a href="{% url 'valuation:marks_view' a.id %}" class="btn-action btn-action-secondary" title="View mark sheet">
+                                    View Sheet
+                                </a>
+                            </div>
                         </td>
                     </tr>
                     {% empty %}

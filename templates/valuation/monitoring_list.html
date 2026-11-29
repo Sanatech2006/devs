@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 
-{% block title %}Evaluation Monitoring - DEVS | Cambridge Education{% endblock %}
-{% block page_title %}Evaluation Monitoring & Scrutiny Control{% endblock %}
+{% block title %}Evaluation Monitoring - DEVS{% endblock %}
+{% block page_title %}Evaluation Monitoring{% endblock %}
 
 {% block content %}
 <div class="space-y-7">
@@ -96,7 +96,7 @@
                         <th class="py-4 px-5">Status</th>
                         <th class="py-4 px-5">LOT / MOT / HOT</th>
                         <th class="py-4 px-5">Grand Total</th>
-                        <th class="py-4 px-5 text-right">Admin Actions</th>
+                        <th class="py-4 px-5 text-right col-actions w-40">Admin Actions</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-stone-100 text-xs">
@@ -155,15 +155,17 @@
                             <span class="text-slate-400 font-normal">&mdash;</span>
                             {% endif %}
                         </td>
-                        <td class="py-3.5 px-5 text-right space-x-2">
-                            <a href="{% url 'valuation:marks_view' a.id %}" class="btn-pill-secondary text-xs py-1 px-3 font-semibold">
-                                View
-                            </a>
-                            {% if a.evaluation_status == 'SUBMITTED' %}
-                            <a href="{% url 'valuation:evaluation_reopen' a.id %}" class="btn-pill-orange text-xs py-1 px-3 font-bold">
-                                Reopen
-                            </a>
-                            {% endif %}
+                        <td class="py-3.5 px-5 col-actions">
+                            <div class="table-actions">
+                                <a href="{% url 'valuation:marks_view' a.id %}" class="btn-action btn-action-secondary" title="View marks evaluation">
+                                    View
+                                </a>
+                                {% if a.evaluation_status == 'SUBMITTED' %}
+                                <a href="{% url 'valuation:evaluation_reopen' a.id %}" class="btn-action btn-action-warning" title="Reopen evaluation">
+                                    Reopen
+                                </a>
+                                {% endif %}
+                            </div>
                         </td>
                     </tr>
                     {% empty %}

@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 
-{% block title %}Script Assignments - DEVS | Cambridge Education{% endblock %}
+{% block title %}Script Assignments - DEVS{% endblock %}
 {% block page_title %}Answer Script Assignments{% endblock %}
 
 {% block content %}
@@ -83,7 +83,7 @@
                         <th class="py-4 px-5">Assigned Examiner</th>
                         <th class="py-4 px-5">Status</th>
                         <th class="py-4 px-5">Grand Total</th>
-                        <th class="py-4 px-5 text-right">Actions</th>
+                        <th class="py-4 px-5 text-right col-actions w-48">Actions</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-stone-100 text-xs">
@@ -156,19 +156,21 @@
                             <span class="text-slate-400 font-normal">&mdash;</span>
                             {% endif %}
                         </td>
-                        <td class="py-3.5 px-5 text-right space-x-1.5 whitespace-nowrap">
-                            <button type="button" onclick="openUploadModal('{{ a.pk }}', '{{ a.student.register_number }}', '{{ a.student.student_name|escapejs }}')" class="btn-pill-secondary text-xs py-1 px-2.5 text-brand-700 bg-brand-50/60 border-brand-200 hover:bg-brand-100 font-semibold inline-flex items-center gap-1" title="Upload or replace scanned answer booklet">
-                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
-                                <span>{% if a.answer_script_pdf %}PDF{% else %}Upload{% endif %}</span>
-                            </button>
-                            <a href="{% url 'valuation:marks_view' a.id %}" class="btn-pill-secondary text-xs py-1 px-3 font-semibold">
-                                View
-                            </a>
-                            {% if a.evaluation_status != 'SUBMITTED' %}
-                            <a href="{% url 'valuation:assignment_delete' a.pk %}" class="btn-pill-secondary text-xs py-1 px-3 text-rose-600 hover:text-rose-700 hover:bg-rose-50 border-rose-200 font-semibold">
-                                Delete
-                            </a>
-                            {% endif %}
+                        <td class="py-3.5 px-5 col-actions">
+                            <div class="table-actions">
+                                <button type="button" onclick="openUploadModal('{{ a.pk }}', '{{ a.student.register_number }}', '{{ a.student.student_name|escapejs }}')" class="btn-action btn-action-brand" title="Upload or replace scanned answer booklet">
+                                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
+                                    <span>{% if a.answer_script_pdf %}PDF{% else %}Upload{% endif %}</span>
+                                </button>
+                                <a href="{% url 'valuation:marks_view' a.id %}" class="btn-action btn-action-secondary" title="View marks evaluation">
+                                    View
+                                </a>
+                                {% if a.evaluation_status != 'SUBMITTED' %}
+                                <a href="{% url 'valuation:assignment_delete' a.pk %}" class="btn-action btn-action-danger" title="Delete assignment">
+                                    Delete
+                                </a>
+                                {% endif %}
+                            </div>
                         </td>
                     </tr>
                     {% empty %}

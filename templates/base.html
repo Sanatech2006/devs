@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}DEVS - Digital Examination Valuation System{% endblock %}</title>
+    <title>{% block title %}Jamal Mohamed College - DEVS{% endblock %}</title>
 
     <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -132,6 +132,143 @@
             background-color: #ffe4cc;
             color: #c2410c;
         }
+
+        /* ==========================================================================
+           STANDARDIZED TABLE ACTION ALIGNMENT & BUTTON SYSTEM
+           Guarantees uniform height (30px), vertical alignment, spacing, and zero wrapping
+           ========================================================================== */
+
+        /* Actions Column Alignment */
+        th.col-actions,
+        td.col-actions {
+            text-align: right;
+            white-space: nowrap;
+            vertical-align: middle;
+        }
+
+        /* Flex Container for Table Action Buttons */
+        .table-actions {
+            display: inline-flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 0.375rem; /* 6px */
+            vertical-align: middle;
+            white-space: nowrap;
+        }
+
+        /* Uniform Action Button Base (Used across all tables) */
+        .btn-action {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.25rem; /* 4px */
+            height: 1.875rem !important; /* 30px uniform height */
+            padding: 0 0.75rem !important; /* 12px horizontal padding */
+            font-size: 0.75rem !important; /* 12px text */
+            font-weight: 600 !important;
+            line-height: 1 !important;
+            border-radius: 9999px !important;
+            border: 1px solid #e2e8f0;
+            background-color: #ffffff;
+            color: #334155;
+            transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+            cursor: pointer;
+            text-decoration: none !important;
+            white-space: nowrap;
+            box-sizing: border-box !important;
+            user-select: none;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+
+        .btn-action:hover {
+            background-color: #f8fafc;
+            border-color: #cbd5e1;
+            color: #0f172a;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.06);
+            transform: translateY(-0.5px);
+        }
+
+        .btn-action:active {
+            transform: translateY(0);
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+        }
+
+        /* Action Variants */
+        .btn-action-primary {
+            background-color: #2563eb !important;
+            border-color: #2563eb !important;
+            color: #ffffff !important;
+            box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
+        }
+        .btn-action-primary:hover {
+            background-color: #1d4ed8 !important;
+            border-color: #1d4ed8 !important;
+            color: #ffffff !important;
+            box-shadow: 0 4px 10px rgba(37, 99, 235, 0.35);
+        }
+
+        .btn-action-secondary {
+            background-color: #ffffff !important;
+            border-color: #e2e8f0 !important;
+            color: #334155 !important;
+        }
+        .btn-action-secondary:hover {
+            background-color: #f8fafc !important;
+            border-color: #cbd5e1 !important;
+            color: #0f172a !important;
+        }
+
+        .btn-action-danger {
+            background-color: #ffffff !important;
+            border-color: #fecdd3 !important;
+            color: #e11d48 !important;
+        }
+        .btn-action-danger:hover {
+            background-color: #fff1f2 !important;
+            border-color: #fda4af !important;
+            color: #be123c !important;
+        }
+
+        .btn-action-warning {
+            background-color: #fff7ed !important;
+            border-color: #ffd0a6 !important;
+            color: #ea580c !important;
+        }
+        .btn-action-warning:hover {
+            background-color: #ffe4cc !important;
+            border-color: #fb923c !important;
+            color: #c2410c !important;
+        }
+
+        .btn-action-brand {
+            background-color: #eff6ff !important;
+            border-color: #bfdbfe !important;
+            color: #1d4ed8 !important;
+        }
+        .btn-action-brand:hover {
+            background-color: #dbeafe !important;
+            border-color: #93c5fd !important;
+            color: #1e40af !important;
+        }
+
+        .btn-action-success {
+            background-color: #f0fdf4 !important;
+            border-color: #bbf7d0 !important;
+            color: #15803d !important;
+        }
+        .btn-action-success:hover {
+            background-color: #dcfce7 !important;
+            border-color: #86efac !important;
+            color: #166534 !important;
+        }
+
+        .btn-action svg {
+            width: 0.875rem !important;
+            height: 0.875rem !important;
+            flex-shrink: 0;
+        }
     </style>
     {% block extra_head %}{% endblock %}
 </head>
@@ -149,18 +286,18 @@
             <!-- App Brand & Logo -->
             <div class="h-20 flex items-center justify-between px-6 border-b border-[#F4ECE1]">
                 <a href="{% url 'accounts:dashboard_redirect' %}" class="flex items-center gap-3 group">
-                    <!-- Iconic Blue Play/Circle logo mark matching screenshot -->
-                    <div class="w-10 h-10 rounded-full bg-brand-600 flex items-center justify-center text-white shadow-md shadow-brand-600/30 group-hover:scale-105 transition-transform flex-shrink-0">
-                        <svg class="w-5 h-5 translate-x-0.5" viewBox="0 0 24 24" fill="currentColor">
-                            <path d="M8 5.14v14l11-7-11-7z"/>
+                    <div class="w-10 h-10 rounded-xl bg-brand-600 flex items-center justify-center text-white shadow-md shadow-brand-600/30 flex-shrink-0">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l9-5-9-5-9 5 9 5z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l9-5-9-5-9 5 9 5zm0 0l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14zm-4 6v-7.5l4-2.222"/>
                         </svg>
                     </div>
                     <div>
                         <div class="flex items-center gap-1.5">
-                            <span class="font-extrabold text-slate-900 tracking-tight text-lg leading-none">cambridge</span>
-                            <span class="text-[10px] font-black uppercase px-1.5 py-0.5 rounded bg-warm-100 text-warm-600 border border-warm-200">DEVS</span>
+                            <span class="font-extrabold text-slate-900 tracking-tight text-sm leading-tight">Jamal Mohamed College</span>
                         </div>
-                        <span class="text-[11px] text-slate-400 font-medium tracking-wide">Education Portal</span>
+                        <span class="text-[11px] text-slate-400 font-medium tracking-wide">DEVS Portal</span>
                     </div>
                 </a>
                 
@@ -346,8 +483,8 @@
         </div>
     </div>
     {% else %}
-    <!-- Public / Login View (Rendered cleanly with natural top-to-bottom scroll flow) -->
-    <main class="w-full min-h-screen bg-[#FFF9F5]">
+    <!-- Public / Login View -->
+    <main class="w-full min-h-screen bg-[#FAF7F2]">
         {% block public_content %}{% endblock %}
     </main>
     {% endif %}

@@ -42,6 +42,28 @@ class LoginForm(forms.Form):
         return getattr(self, 'user', None)
 
 
+class StaffBulkUploadForm(forms.Form):
+    file = forms.FileField(
+        label="Faculty Roster Excel File (.xlsx)",
+        widget=forms.FileInput(attrs={
+            'accept': '.xlsx,.xls,.csv',
+            'class': INPUT_CLASS,
+            'id': 'staff_file_input',
+        }),
+        help_text="Select a Microsoft Excel (.xlsx, .xls) or .csv file containing faculty registration records (Max 10MB)."
+    )
+
+    def clean_file(self):
+        uploaded_file = self.cleaned_data.get('file')
+        if uploaded_file:
+            ext = uploaded_file.name.lower().split('.')[-1]
+            if ext not in ['xlsx', 'xls', 'csv']:
+                raise forms.ValidationError("Invalid file format. Only Excel (.xlsx, .xls) and CSV (.csv) files are accepted.")
+            if uploaded_file.size > 10 * 1024 * 1024:
+                raise forms.ValidationError("File size exceeds 10MB limit.")
+        return uploaded_file
+
+
 class StaffCreationForm(forms.Form):
     username = forms.CharField(
         max_length=150,
@@ -122,8 +144,6 @@ class StaffCreationForm(forms.Form):
             username=cd['username'],
             email=cd['email'],
             password=cd['password'],
-            first_name=cd['staff_name'].split()[0],
-            last_name=" ".join(cd['staff_name'].split()[1:]) if len(cd['staff_name'].split()) > 1 else '',
             role=User.Role.EXAMINER
         )
         profile = StaffProfile.objects.create(
@@ -173,6 +193,22 @@ class StaffUpdateForm(forms.ModelForm):
             self.fields['email'].initial = self.instance.user.email
             self.fields['is_active'].initial = self.instance.user.is_active
 
+    def clean_email(self):
+        email = self.cleaned_data.get('email', '').strip()
+        if email:
+            qs = User.objects.filter(email__iexact=email)
+            if self.instance and self.instance.user_id:
+                qs = qs.exclude(pk=self.instance.user_id)
+            if qs.exists():
+                raise ValidationError("A user with this email address already exists.")
+        return email
+
+    def clean_new_password(self):
+        new_pw = self.cleaned_data.get('new_password')
+        if new_pw:
+            validate_password(new_pw)
+        return new_pw
+
     def save(self, commit=True):
         profile = super().save(commit=False)
         user = profile.user
@@ -180,7 +216,6 @@ class StaffUpdateForm(forms.ModelForm):
         user.is_active = self.cleaned_data['is_active']
         new_pw = self.cleaned_data.get('new_password')
         if new_pw:
-            validate_password(new_pw)
             user.set_password(new_pw)
         if commit:
             user.save()

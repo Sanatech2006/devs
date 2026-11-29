@@ -121,7 +121,7 @@ def progress_report(request):
         submitted=Count('assigned_scripts', filter=Q(assigned_scripts__evaluation_status='SUBMITTED', assigned_scripts__examination_id=exam_id) if exam_id else Q(assigned_scripts__evaluation_status='SUBMITTED')),
         in_progress=Count('assigned_scripts', filter=Q(assigned_scripts__evaluation_status='IN_PROGRESS', assigned_scripts__examination_id=exam_id) if exam_id else Q(assigned_scripts__evaluation_status='IN_PROGRESS')),
         pending=Count('assigned_scripts', filter=Q(assigned_scripts__evaluation_status='PENDING', assigned_scripts__examination_id=exam_id) if exam_id else Q(assigned_scripts__evaluation_status='PENDING')),
-    ).filter(total__gt=0).order_by('first_name', 'username')
+    ).filter(total__gt=0).order_by('username')
 
     examiner_stats = []
     for exp in examiner_progress:

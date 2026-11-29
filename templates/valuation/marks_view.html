@@ -1,12 +1,12 @@
 {% extends 'base.html' %}
 
-{% block title %}Valuation Mark Sheet: {{ student.register_number }} - DEVS | Cambridge Education{% endblock %}
-{% block page_title %}Evaluation Mark Sheet (Read-Only){% endblock %}
+{% block title %}Valuation Mark Sheet: {{ student.register_number }} - DEVS{% endblock %}
+{% block page_title %}Valuation Mark Sheet{% endblock %}
 
 {% block content %}
 <div class="space-y-6">
     
-    <!-- STATUS & ACTION BANNER (Cambridge Card Style) -->
+    <!-- STATUS & ACTION BANNER -->
     <div class="bg-white rounded-3xl p-6 sm:p-7 shadow-soft border border-stone-200/90 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-5">
         <div class="flex items-center space-x-4">
             <div class="w-14 h-14 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-700 text-2xl shadow-inner flex-shrink-0">
@@ -26,9 +26,9 @@
 
         <div class="flex items-center space-x-3 flex-wrap">
             {% if assignment.answer_script_pdf %}
-            <a href="{{ assignment.answer_script_pdf.url }}" target="_blank" class="btn-pill-secondary text-xs py-2 px-4 flex items-center gap-1.5">
+            <a href="{% url 'valuation:marks_view' assignment.id %}" target="_blank" class="btn-pill-secondary text-xs py-2 px-4 flex items-center gap-1.5" title="Open complete evaluation record in a new tab">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
-                <span>Open PDF</span>
+                <span>Open in New Tab</span>
             </a>
             {% endif %}
             
@@ -46,12 +46,12 @@
         </div>
     </div>
 
-    <!-- DUAL-PANE VIEW FOR SUBMITTED SCRIPT -->
-    <div class="flex flex-col lg:flex-row gap-6">
+    <!-- VERTICAL STACKED VIEW: BOOKLET VIEWER FIRST, MARKS SUMMARY DIRECTLY UNDERNEATH -->
+    <div class="flex flex-col gap-8 pb-16">
         
-        <!-- LEFT: EMBEDDED SCANNED BOOKLET SWIPER -->
+        <!-- TOP: EMBEDDED SCANNED BOOKLET SWIPER -->
         {% if assignment.answer_script_pdf %}
-        <div class="w-full lg:w-1/2 bg-white rounded-3xl border border-stone-200/90 shadow-soft overflow-hidden flex flex-col h-[750px]">
+        <div class="w-full bg-white rounded-3xl border border-stone-200/90 shadow-soft overflow-hidden flex flex-col h-[740px] sm:h-[780px] lg:h-[820px]">
             <div class="px-3.5 py-2.5 bg-slate-900 text-white flex items-center justify-between text-xs flex-wrap gap-2">
                 <div class="flex items-center space-x-2">
                     <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold text-[10px] tracking-wide border border-emerald-500/30">
@@ -75,7 +75,7 @@
                             src="/media/scanned_scripts/{{ student.register_number }}/page_{{ p_num }}.jpg" 
                             onerror="this.onerror=null; this.src='/media/scanned_scripts/714021104001/page_{{ p_num }}.jpg';"
                             alt="Answer Booklet Page {{ p_num }}" 
-                            class="max-h-[640px] max-w-full object-contain rounded shadow-2xl border border-stone-700/50 pointer-events-none"
+                            class="max-h-[700px] max-w-full object-contain rounded shadow-2xl border border-stone-700/50 pointer-events-none"
                         />
                     </div>
                     {% endfor %}
@@ -94,8 +94,8 @@
         </div>
         {% endif %}
 
-        <!-- RIGHT: MARKS RECORD & SUMMARY -->
-        <div class="w-full {% if assignment.answer_script_pdf %}lg:w-1/2{% endif %} space-y-5">
+        <!-- BOTTOM: MARKS RECORD & SUMMARY PLACED DIRECTLY UNDERNEATH -->
+        <div class="w-full space-y-6">
             
             <!-- Summary Card -->
             <div class="bg-white rounded-3xl border border-stone-200/90 shadow-soft p-6">

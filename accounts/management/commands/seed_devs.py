@@ -1,5 +1,6 @@
 from datetime import date, timedelta
 from decimal import Decimal
+from django.core.management import call_command
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 from accounts.models import StaffProfile, User
@@ -14,80 +15,14 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         self.stdout.write(self.style.NOTICE('Starting DEVS database seeding...'))
 
-        # 1. Create Administrator
-        admin_user, created = User.objects.get_or_create(
-            username='admin',
-            defaults={
-                'email': 'admin@college.edu',
-                'first_name': 'System',
-                'last_name': 'Administrator',
-                'role': User.Role.ADMIN,
-                'is_staff': True,
-                'is_superuser': True,
-            }
-        )
-        if created:
-            admin_user.set_password('admin123')
-            admin_user.save()
-            self.stdout.write(self.style.SUCCESS('Admin user created (admin / admin123)'))
-        else:
-            self.stdout.write('Admin user already exists.')
+        # 1. Delegate User & Examiner Creation to Dedicated Secure Seeder
+        self.stdout.write('Invoking dedicated user management seeder...')
+        call_command('seed_users')
 
-        # 2. Create Examiners
-        examiner_data = [
-            {
-                'username': 'examiner1',
-                'name': 'Dr. Rajesh Kumar',
-                'id': 'STF-CSE-101',
-                'dept': 'Computer Science and Engineering',
-                'desig': 'Professor',
-                'email': 'rajesh.kumar@college.edu',
-            },
-            {
-                'username': 'examiner2',
-                'name': 'Dr. Priya Sharma',
-                'id': 'STF-IT-102',
-                'dept': 'Information Technology',
-                'desig': 'Associate Professor',
-                'email': 'priya.sharma@college.edu',
-            },
-            {
-                'username': 'examiner3',
-                'name': 'Prof. Anand Verma',
-                'id': 'STF-ECE-103',
-                'dept': 'Electronics and Communication Engineering',
-                'desig': 'Assistant Professor',
-                'email': 'anand.verma@college.edu',
-            },
-        ]
-
-        examiners = {}
-        for ed in examiner_data:
-            user, u_created = User.objects.get_or_create(
-                username=ed['username'],
-                defaults={
-                    'email': ed['email'],
-                    'first_name': ed['name'].split()[0],
-                    'last_name': " ".join(ed['name'].split()[1:]),
-                    'role': User.Role.EXAMINER,
-                }
-            )
-            if u_created:
-                user.set_password('exam123')
-                user.save()
-
-            profile, _ = StaffProfile.objects.get_or_create(
-                user=user,
-                defaults={
-                    'staff_id': ed['id'],
-                    'staff_name': ed['name'],
-                    'department': ed['dept'],
-                    'designation': ed['desig'],
-                    'phone_number': '+91 9876543210'
-                }
-            )
-            examiners[ed['username']] = user
-            self.stdout.write(f"Examiner configured: {ed['username']} ({ed['name']})")
+        admin_user = User.objects.get(username='admin')
+        examiners = {
+            u.username: u for u in User.objects.filter(username__in=['examiner1', 'examiner2', 'examiner3'])
+        }
 
         # 3. Create Examination
         exam, _ = Examination.objects.get_or_create(
@@ -111,6 +46,7 @@ class Command(BaseCommand):
                 'department': 'Computer Science and Engineering',
                 'semester': 5,
                 'maximum_total_marks': Decimal('100.00'),
+                'packet_number': 101,
             }
         )
 
@@ -121,6 +57,7 @@ class Command(BaseCommand):
                 'department': 'Computer Science and Engineering',
                 'semester': 5,
                 'maximum_total_marks': Decimal('100.00'),
+                'packet_number': 102,
             }
         )
 
@@ -131,6 +68,7 @@ class Command(BaseCommand):
                 'department': 'Information Technology',
                 'semester': 5,
                 'maximum_total_marks': Decimal('100.00'),
+                'packet_number': 103,
             }
         )
         self.stdout.write('Subjects configured: CS301, CS302, IT303')

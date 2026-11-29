@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 
-{% block title %}{{ title }} - DEVS | Cambridge Education{% endblock %}
+{% block title %}{{ title }} - DEVS{% endblock %}
 {% block page_title %}{{ title }}{% endblock %}
 
 {% block content %}
@@ -23,11 +23,16 @@
             </div>
             {% endif %}
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
                     <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Subject Code *</label>
                     {{ form.subject_code }}
                     {% if form.subject_code.errors %}<p class="text-xs text-rose-600 mt-1 font-semibold">{{ form.subject_code.errors.0 }}</p>{% endif %}
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Packet Number *</label>
+                    {{ form.packet_number }}
+                    {% if form.packet_number.errors %}<p class="text-xs text-rose-600 mt-1 font-semibold">{{ form.packet_number.errors.0 }}</p>{% endif %}
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Maximum Total Marks *</label>

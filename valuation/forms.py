@@ -98,6 +98,28 @@ class BatchQuestionGenerateForm(forms.Form):
         return cleaned_data
 
 
+class QuestionBulkUploadForm(forms.Form):
+    file = forms.FileField(
+        label="Question Pattern Excel File (.xlsx)",
+        widget=forms.FileInput(attrs={
+            'accept': '.xlsx,.xls,.csv',
+            'class': INPUT_CLASS,
+            'id': 'question_file_input',
+        }),
+        help_text="Select a Microsoft Excel (.xlsx, .xls) or .csv file containing question pattern configuration records (Max 10MB)."
+    )
+
+    def clean_file(self):
+        uploaded_file = self.cleaned_data.get('file')
+        if uploaded_file:
+            ext = uploaded_file.name.lower().split('.')[-1]
+            if ext not in ['xlsx', 'xls', 'csv']:
+                raise forms.ValidationError("Invalid file format. Only Excel (.xlsx, .xls) and CSV (.csv) files are accepted.")
+            if uploaded_file.size > 10 * 1024 * 1024:
+                raise forms.ValidationError("File size exceeds 10MB limit.")
+        return uploaded_file
+
+
 class ScriptAssignmentForm(forms.Form):
     examination = forms.ModelChoiceField(
         queryset=Examination.objects.filter(status__in=[Examination.Status.ACTIVE, Examination.Status.DRAFT]),

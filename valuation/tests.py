@@ -152,7 +152,8 @@ class DEVSSystemTests(TestCase):
             'subject_name': 'Artificial Intelligence',
             'department': 'Computer Science',
             'semester': 6,
-            'maximum_total_marks': 100.0
+            'maximum_total_marks': 100.0,
+            'packet_number': 105
         })
         self.assertEqual(res_sub.status_code, 302)
         self.assertTrue(Subject.objects.filter(subject_code='CS999').exists())
@@ -242,13 +243,15 @@ class DEVSSystemTests(TestCase):
             examination=self.exam,
             subject=self.sub_cs301,
             student=self.student1,
-            examiner=self.examiner1
+            examiner=self.examiner1,
+            answer_script_pdf='answer_scripts/2026/11/test1.pdf'
         )
         assignment2 = ScriptAssignment.objects.create(
             examination=self.exam,
             subject=self.sub_cs301,
             student=self.student2,
-            examiner=self.examiner2
+            examiner=self.examiner2,
+            answer_script_pdf='answer_scripts/2026/11/test2.pdf'
         )
 
         # Examiner 1 views dashboard
@@ -291,7 +294,8 @@ class DEVSSystemTests(TestCase):
             examination=self.exam,
             subject=self.sub_cs301,
             student=self.student1,
-            examiner=self.examiner1
+            examiner=self.examiner1,
+            answer_script_pdf='answer_scripts/2026/11/test1.pdf'
         )
 
         # Test invalid marks at model level
@@ -340,7 +344,8 @@ class DEVSSystemTests(TestCase):
             examination=self.exam,
             subject=self.sub_cs301,
             student=self.student1,
-            examiner=self.examiner1
+            examiner=self.examiner1,
+            answer_script_pdf='answer_scripts/2026/11/test1.pdf'
         )
 
         self.client.login(username='examiner_one', password='testpassword')
@@ -445,7 +450,8 @@ class DEVSSystemTests(TestCase):
             examination=self.exam,
             subject=self.sub_cs301,
             student=self.student1,
-            examiner=self.examiner1
+            examiner=self.examiner1,
+            answer_script_pdf='answer_scripts/2026/11/test1.pdf'
         )
         StudentMark.objects.create(
             script_assignment=assignment,
@@ -477,7 +483,8 @@ class DEVSSystemTests(TestCase):
             examination=self.exam,
             subject=self.sub_cs301,
             student=self.student1,
-            examiner=self.examiner1
+            examiner=self.examiner1,
+            answer_script_pdf='answer_scripts/2026/11/test1.pdf'
         )
         dummy_pdf = SimpleUploadedFile("test_script.pdf", b"%PDF-1.4 dummy pdf content", content_type="application/pdf")
         response = self.client.post(
@@ -496,3 +503,233 @@ class DEVSSystemTests(TestCase):
         response = self.client.get(reverse('valuation:bulk_upload_scripts'))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'Upload Scanned Student Answer Sheets')
+
+    def test_cannot_upload_pdf_to_submitted_assignment(self):
+        """Admin cannot upload or overwrite a script for an assignment that is already submitted."""
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        self.client.login(username='admin_test', password='adminpassword')
+        assignment = ScriptAssignment.objects.create(
+            examination=self.exam,
+            subject=self.sub_cs301,
+            student=self.student1,
+            examiner=self.examiner1,
+            evaluation_status=ScriptAssignment.Status.SUBMITTED,
+            submitted_at=timezone.now()
+        )
+        dummy_pdf = SimpleUploadedFile("new_script.pdf", b"%PDF-1.4 dummy", content_type="application/pdf")
+        response = self.client.post(
+            reverse('valuation:assignment_upload_pdf', kwargs={'pk': assignment.pk}),
+            {'answer_script_pdf': dummy_pdf},
+            follow=True
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "already been submitted and locked")
+        assignment.refresh_from_db()
+        self.assertFalse(bool(assignment.answer_script_pdf))
+
+    def test_cannot_submit_marks_exceeding_subject_maximum(self):
+        """Examiner cannot submit final marks where grand total exceeds subject maximum total marks."""
+        # CS301 has maximum_total_marks = 100.00
+        q1 = Question.objects.create(
+            subject=self.sub_cs301,
+            question_number='Q1',
+            category=Question.Category.HOT,
+            maximum_marks=Decimal('120.00'),
+            display_order=1
+        )
+        assignment = ScriptAssignment.objects.create(
+            examination=self.exam,
+            subject=self.sub_cs301,
+            student=self.student1,
+            examiner=self.examiner1,
+            answer_script_pdf='answer_scripts/2026/11/test1.pdf'
+        )
+        self.client.login(username='examiner_one', password='testpassword')
+        response = self.client.post(
+            reverse('valuation:marks_entry', args=[assignment.id]),
+            {
+                'action': 'submit_final',
+                f'marks_{q1.id}': '110.00',  # Exceeds CS301 maximum total of 100.00
+            },
+            follow=True
+        )
+        self.assertEqual(response.status_code, 200)
+        messages_list = [str(m) for m in response.context['messages']]
+        self.assertTrue(any("exceeds the subject's maximum configured marks" in m for m in messages_list))
+        assignment.refresh_from_db()
+        self.assertNotEqual(assignment.evaluation_status, ScriptAssignment.Status.SUBMITTED)
+
+    def test_examiner_dashboard_excludes_unuploaded_scripts(self):
+        """Assignments without uploaded PDF scripts are excluded from examiner dashboard and marks entry."""
+        unuploaded_assignment = ScriptAssignment.objects.create(
+            examination=self.exam,
+            subject=self.sub_cs301,
+            student=self.student1,
+            examiner=self.examiner1,
+            answer_script_pdf=None
+        )
+        self.client.login(username='examiner_one', password='testpassword')
+        res = self.client.get(reverse('valuation:examiner_dashboard'))
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.context['total_assigned'], 0)
+        self.assertNotContains(res, self.student1.register_number)
+
+        # Attempt to access marks entry for unuploaded script redirects to dashboard with warning
+        marks_res = self.client.get(reverse('valuation:marks_entry', args=[unuploaded_assignment.id]), follow=True)
+        self.assertEqual(marks_res.status_code, 200)
+        self.assertRedirects(marks_res, reverse('valuation:examiner_dashboard'))
+        messages_list = [str(m) for m in marks_res.context['messages']]
+        self.assertTrue(any("No scanned answer script has been uploaded yet" in m for m in messages_list))
+
+    def test_examiner_dashboard_empty_state_rendered(self):
+        """Examiner dashboard displays a dedicated empty state container when 0 scripts are assigned."""
+        self.client.login(username='examiner_one', password='testpassword')
+        res = self.client.get(reverse('valuation:examiner_dashboard'))
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.context['total_assigned'], 0)
+        self.assertContains(res, "No Answer Scripts Assigned Yet")
+        self.assertContains(res, "Examiner Account Active")
+        self.assertContains(res, "Refresh Queue")
+
+    def test_question_download_template(self):
+        """Admin can download the standardized Excel template for Question Patterns."""
+        self.client.login(username='admin_test', password='adminpassword')
+        response = self.client.get(reverse('valuation:question_download_template'))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response['Content-Type'],
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        )
+        self.assertIn('devs_question_pattern_template.xlsx', response['Content-Disposition'])
+
+    def test_question_bulk_upload_valid_preview_and_confirm(self):
+        """Admin can upload an Excel file with question patterns, preview it, and confirm insertion."""
+        import io
+        import openpyxl
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        self.client.login(username='admin_test', password='adminpassword')
+
+        # 1. Create a valid test Excel workbook
+        wb = openpyxl.Workbook()
+        ws = wb.active
+        ws.append(['Subject Code', 'Question', 'Max Marks', 'Category'])
+        ws.append(['CS301', 'Q1', 2.0, 'lot'])  # case-insensitive test
+        ws.append(['CS301', 'Q2', 5.0, 'MOT'])
+        ws.append(['CS302', 'Q1', 10.0, 'Hot']) # case-insensitive test
+        buf = io.BytesIO()
+        wb.save(buf)
+        buf.seek(0)
+        excel_file = SimpleUploadedFile(
+            "questions.xlsx",
+            buf.read(),
+            content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        )
+
+        # 2. Upload file to preview view
+        preview_res = self.client.post(
+            reverse('valuation:question_bulk_upload'),
+            {'file': excel_file}
+        )
+        self.assertEqual(preview_res.status_code, 200)
+        self.assertTrue(preview_res.context['can_confirm'])
+        self.assertEqual(preview_res.context['summary']['valid_count'], 3)
+        self.assertEqual(preview_res.context['summary']['error_count'], 0)
+        self.assertIn('question_preview_data', self.client.session)
+        # Database must NOT have inserted any questions yet
+        self.assertEqual(Question.objects.count(), 0)
+
+        # 3. Confirm insertion
+        confirm_res = self.client.post(reverse('valuation:question_bulk_confirm'))
+        self.assertEqual(confirm_res.status_code, 302)
+        self.assertRedirects(confirm_res, reverse('valuation:question_hub'))
+
+        # 4. Verify questions exist in DB with correct values
+        self.assertEqual(Question.objects.count(), 3)
+        q1_cs301 = Question.objects.get(subject=self.sub_cs301, question_number='Q1')
+        self.assertEqual(q1_cs301.category, Question.Category.LOT)
+        self.assertEqual(q1_cs301.maximum_marks, Decimal('2.00'))
+
+        q2_cs301 = Question.objects.get(subject=self.sub_cs301, question_number='Q2')
+        self.assertEqual(q2_cs301.category, Question.Category.MOT)
+        self.assertEqual(q2_cs301.maximum_marks, Decimal('5.00'))
+
+        q1_cs302 = Question.objects.get(subject=self.sub_cs302, question_number='Q1')
+        self.assertEqual(q1_cs302.category, Question.Category.HOT)
+        self.assertEqual(q1_cs302.maximum_marks, Decimal('10.00'))
+
+    def test_question_bulk_upload_validation_errors_block_insertion(self):
+        """Errors in spreadsheet (missing fields, invalid category, non-existent subject, duplicates) block database insertion."""
+        import io
+        import openpyxl
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        self.client.login(username='admin_test', password='adminpassword')
+
+        # Existing question in DB to test duplicate check
+        Question.objects.create(
+            subject=self.sub_cs301,
+            question_number='Q_EXISTS',
+            category=Question.Category.LOT,
+            maximum_marks=Decimal('2.00')
+        )
+
+        wb = openpyxl.Workbook()
+        ws = wb.active
+        ws.append(['Subject Code', 'Question', 'Max Marks', 'Category'])
+        ws.append(['NONEXISTENT', 'Q1', 2.0, 'LOT'])     # Invalid subject
+        ws.append(['CS301', 'Q2', 2.0, 'INVALID_CAT'])   # Invalid category
+        ws.append(['CS301', 'Q3', 0.1, 'LOT'])           # Max marks < 0.5
+        ws.append(['CS301', 'Q_EXISTS', 2.0, 'LOT'])     # Already exists in DB
+        ws.append(['CS301', 'Q_DUP', 2.0, 'LOT'])        # Duplicate in file row 1
+        ws.append(['CS301', 'Q_DUP', 2.0, 'LOT'])        # Duplicate in file row 2
+        buf = io.BytesIO()
+        wb.save(buf)
+        buf.seek(0)
+        excel_file = SimpleUploadedFile("invalid.xlsx", buf.read(), content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+
+        res = self.client.post(
+            reverse('valuation:question_bulk_upload'),
+            {'file': excel_file}
+        )
+        self.assertEqual(res.status_code, 200)
+        self.assertFalse(res.context['can_confirm'])
+        self.assertGreater(res.context['summary']['error_count'], 0)
+        self.assertNotIn('question_preview_data', self.client.session)
+
+        # Confirm count in DB is still only the initial 1
+        self.assertEqual(Question.objects.count(), 1)
+
+        # Attempting to POST confirm directly without session data must fail
+        confirm_res = self.client.post(reverse('valuation:question_bulk_confirm'))
+        self.assertEqual(confirm_res.status_code, 302)
+        self.assertRedirects(confirm_res, reverse('valuation:question_bulk_upload'))
+        self.assertEqual(Question.objects.count(), 1)
+
+    def test_question_bulk_upload_missing_columns(self):
+        """Spreadsheet missing any of the 4 mandatory columns displays a clear error."""
+        import io
+        import openpyxl
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        self.client.login(username='admin_test', password='adminpassword')
+
+        wb = openpyxl.Workbook()
+        ws = wb.active
+        # Missing 'Category'
+        ws.append(['Subject Code', 'Question', 'Max Marks'])
+        ws.append(['CS301', 'Q1', 2.0])
+        buf = io.BytesIO()
+        wb.save(buf)
+        buf.seek(0)
+        excel_file = SimpleUploadedFile("missing_col.xlsx", buf.read(), content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+
+        res = self.client.post(
+            reverse('valuation:question_bulk_upload'),
+            {'file': excel_file}
+        )
+        self.assertEqual(res.status_code, 200)
+        messages_list = [str(m) for m in res.context['messages']]
+        self.assertTrue(any("missing required columns" in m for m in messages_list))
+        self.assertIsNone(res.context['preview_rows'])
+

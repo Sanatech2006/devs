@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 
-{% block title %}Examinations - DEVS | Cambridge Education{% endblock %}
-{% block page_title %}Examination Schedules & Sessions{% endblock %}
+{% block title %}Examinations - DEVS{% endblock %}
+{% block page_title %}Examinations{% endblock %}
 
 {% block content %}
 <div class="space-y-7">
@@ -52,7 +52,7 @@
                         <th class="py-4 px-5">Dates</th>
                         <th class="py-4 px-5">Status</th>
                         <th class="py-4 px-5">Assigned Scripts</th>
-                        <th class="py-4 px-5 text-right">Actions</th>
+                        <th class="py-4 px-5 text-right col-actions w-36">Actions</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-stone-100 text-xs">
@@ -92,13 +92,15 @@
                                 {{ exam.total_assignments }}
                             </span>
                         </td>
-                        <td class="py-3.5 px-5 text-right space-x-2">
-                            <a href="{% url 'academics:examination_edit' exam.pk %}" class="btn-pill-secondary text-xs py-1 px-3.5 font-semibold">
-                                Edit
-                            </a>
-                            <a href="{% url 'academics:examination_delete' exam.pk %}" class="btn-pill-secondary text-xs py-1 px-3 text-rose-600 hover:bg-rose-50 border-rose-200">
-                                Delete
-                            </a>
+                        <td class="py-3.5 px-5 col-actions">
+                            <div class="table-actions">
+                                <a href="{% url 'academics:examination_edit' exam.pk %}" class="btn-action btn-action-secondary" title="Edit examination">
+                                    Edit
+                                </a>
+                                <a href="{% url 'academics:examination_delete' exam.pk %}" class="btn-action btn-action-danger" title="Delete examination">
+                                    Delete
+                                </a>
+                            </div>
                         </td>
                     </tr>
                     {% empty %}

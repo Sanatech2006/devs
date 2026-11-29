@@ -83,7 +83,7 @@ class ExaminationForm(forms.ModelForm):
 class SubjectForm(forms.ModelForm):
     class Meta:
         model = Subject
-        fields = ['subject_code', 'subject_name', 'department', 'semester', 'maximum_total_marks']
+        fields = ['subject_code', 'subject_name', 'department', 'semester', 'maximum_total_marks', 'packet_number']
         widgets = {
             'subject_code': forms.TextInput(attrs={
                 'class': INPUT_CLASS + ' uppercase',
@@ -105,4 +105,60 @@ class SubjectForm(forms.ModelForm):
                 'class': INPUT_CLASS,
                 'step': '0.5', 'min': '1',
             }),
+            'packet_number': forms.NumberInput(attrs={
+                'class': INPUT_CLASS,
+                'min': '1',
+                'placeholder': 'e.g. 101, 102',
+            }),
         }
+
+    def clean_packet_number(self):
+        val = self.cleaned_data.get('packet_number')
+        if val is None or val < 1:
+            raise forms.ValidationError("Packet number is mandatory and must be a positive integer (>= 1).")
+        return val
+
+
+class StudentBulkUploadForm(forms.Form):
+    file = forms.FileField(
+        label="Student Roster Excel File (.xlsx)",
+        widget=forms.FileInput(attrs={
+            'accept': '.xlsx,.xls,.csv',
+            'class': INPUT_CLASS,
+            'id': 'student_file_input',
+        }),
+        help_text="Select a Microsoft Excel (.xlsx, .xls) or .csv file containing student registration records (Max 10MB)."
+    )
+
+    def clean_file(self):
+        uploaded_file = self.cleaned_data.get('file')
+        if uploaded_file:
+            ext = uploaded_file.name.lower().split('.')[-1]
+            if ext not in ['xlsx', 'xls', 'csv']:
+                raise forms.ValidationError("Invalid file format. Only Excel (.xlsx, .xls) and CSV (.csv) files are accepted.")
+            if uploaded_file.size > 10 * 1024 * 1024:
+                raise forms.ValidationError("File size exceeds 10MB limit.")
+        return uploaded_file
+
+
+class SubjectBulkUploadForm(forms.Form):
+    file = forms.FileField(
+        label="Subject Curriculum Excel File (.xlsx)",
+        widget=forms.FileInput(attrs={
+            'accept': '.xlsx,.xls,.csv',
+            'class': INPUT_CLASS,
+            'id': 'subject_file_input',
+        }),
+        help_text="Select a Microsoft Excel (.xlsx, .xls) or .csv file containing subject curriculum records (Max 10MB)."
+    )
+
+    def clean_file(self):
+        uploaded_file = self.cleaned_data.get('file')
+        if uploaded_file:
+            ext = uploaded_file.name.lower().split('.')[-1]
+            if ext not in ['xlsx', 'xls', 'csv']:
+                raise forms.ValidationError("Invalid file format. Only Excel (.xlsx, .xls) and CSV (.csv) files are accepted.")
+            if uploaded_file.size > 10 * 1024 * 1024:
+                raise forms.ValidationError("File size exceeds 10MB limit.")
+        return uploaded_file
+

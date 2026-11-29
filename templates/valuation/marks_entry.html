@@ -1,141 +1,180 @@
 {% extends 'base.html' %}
 
-{% block title %}Evaluate Script: {{ student.register_number }} - DEVS | Cambridge Education{% endblock %}
-{% block page_title %}Digital Answer Script Valuation{% endblock %}
+{% block title %}Evaluate Script: {{ student.register_number }} - DEVS{% endblock %}
+{% block page_title %}Answer Script Valuation{% endblock %}
 
 {% block extra_head %}
 <style>
     .mark-input:focus {
         border-color: #2563eb !important;
-        box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12) !important;
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15) !important;
     }
     .mark-input.input-error {
         border-color: #ef4444 !important;
         background-color: #fef2f2 !important;
         color: #b91c1c !important;
     }
-    /* Height adjustments for dual-pane split view */
-    .viewport-h {
+    /* Fixed viewport height for dual-pane side-by-side evaluation */
+    .viewport-eval {
         height: calc(100vh - 185px);
+        min-height: 640px;
+    }
+    @media (max-width: 1023px) {
+        .viewport-eval {
+            height: auto;
+            min-height: unset;
+        }
+    }
+    /* Custom slim scrollbar for marks pane */
+    .eval-scrollbar::-webkit-scrollbar {
+        width: 6px;
+    }
+    .eval-scrollbar::-webkit-scrollbar-track {
+        background: #f1f5f9;
+        border-radius: 9999px;
+    }
+    .eval-scrollbar::-webkit-scrollbar-thumb {
+        background: #cbd5e1;
+        border-radius: 9999px;
+    }
+    .eval-scrollbar::-webkit-scrollbar-thumb:hover {
+        background: #94a3b8;
     }
 </style>
 {% endblock %}
 
 {% block content %}
-<div class="space-y-4 pb-28">
+<div class="space-y-3 pb-24">
     
-    <!-- TOP TOOLBAR: SCRIPT INFO & VIEW SWITCHER (Cambridge Pill Aesthetic) -->
-    <div class="bg-white rounded-3xl border border-stone-200/90 shadow-soft p-4 sm:p-5 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-        <div class="flex items-center space-x-3.5">
-            <span class="px-3 py-1 bg-brand-50 text-brand-700 rounded-full font-mono font-bold text-xs uppercase border border-brand-200">
+    <!-- TOP TOOLBAR: STUDENT INFO, PAGE-TO-QUESTION GUIDE & VIEW SWITCHER -->
+    <div class="bg-white rounded-2xl border border-stone-200/90 shadow-soft px-4 py-2.5 flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
+        <!-- Student & Subject Details -->
+        <div class="flex items-center space-x-3">
+            <span class="px-2.5 py-1 bg-brand-50 text-brand-700 rounded-lg font-mono font-bold text-xs uppercase border border-brand-200">
                 {{ student.register_number }}
             </span>
-            <div>
-                <h3 class="font-extrabold text-slate-900 text-base leading-tight">{{ student.student_name }}</h3>
-                <span class="text-xs text-slate-500 font-medium">
-                    {{ subject.subject_code }} &bull; {{ subject.subject_name }} &bull; Max Marks: <b class="font-mono text-slate-900">{{ subject.maximum_total_marks }}</b>
-                </span>
+            <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                    <h3 class="font-extrabold text-slate-900 text-sm leading-tight truncate">{{ student.student_name }}</h3>
+                    <span class="text-[11px] text-slate-400 font-medium">({{ subject.subject_code }})</span>
+                </div>
+                <div class="text-[11px] text-slate-500 font-medium flex items-center gap-2">
+                    <span>{{ subject.subject_name }}</span>
+                    <span>&bull;</span>
+                    <span>Max: <b class="font-mono text-slate-900">{{ subject.maximum_total_marks }}</b></span>
+                </div>
             </div>
         </div>
 
-        <!-- View Controls & External Link -->
-        <div class="flex items-center space-x-3 flex-wrap">
-            {% if assignment.answer_script_pdf %}
-            <a href="{{ assignment.answer_script_pdf.url }}" target="_blank" class="btn-pill-secondary text-xs py-1.5 px-3.5 flex items-center gap-1.5">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
-                <span>Open PDF New Tab</span>
-            </a>
-            {% endif %}
+        <!-- Center: Answer Sheet Page Reference Mapping -->
+        <div class="hidden xl:flex items-center space-x-1.5 text-[11px] bg-stone-50 border border-stone-200/80 px-2.5 py-1 rounded-xl">
+            <span class="text-slate-400 font-bold uppercase text-[9px] tracking-wider">Pages:</span>
+            <button type="button" class="btn-jump-page px-2 py-0.5 rounded bg-white border border-stone-200 text-slate-700 hover:text-brand-600 hover:border-brand-300 font-mono text-[10px] font-bold transition" data-target="1">P1 Cover</button>
+            <button type="button" class="btn-jump-page px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-800 hover:bg-emerald-100 font-mono text-[10px] font-bold transition" data-target="2">P2 Q1-10</button>
+            <button type="button" class="btn-jump-page px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-800 hover:bg-emerald-100 font-mono text-[10px] font-bold transition" data-target="3">P3 Q11-20</button>
+            <button type="button" class="btn-jump-page px-2 py-0.5 rounded bg-warm-50 border border-warm-200 text-warm-800 hover:bg-warm-100 font-mono text-[10px] font-bold transition" data-target="4">P4 Q21-22</button>
+            <button type="button" class="btn-jump-page px-2 py-0.5 rounded bg-warm-50 border border-warm-200 text-warm-800 hover:bg-warm-100 font-mono text-[10px] font-bold transition" data-target="5">P5 Q23-25</button>
+            <button type="button" class="btn-jump-page px-2 py-0.5 rounded bg-purple-50 border border-purple-200 text-purple-800 hover:bg-purple-100 font-mono text-[10px] font-bold transition" data-target="6">P6 Q26-28</button>
+        </div>
 
-            <!-- Segmented Pill Buttons -->
-            <div class="flex bg-stone-100/80 p-1 rounded-full border border-stone-200 text-xs font-semibold">
-                <button type="button" id="btnSplitView" class="px-3.5 py-1 rounded-full bg-white shadow-xs text-brand-700 font-bold transition">
-                    Split View
+        <!-- View Controls & Quick Actions -->
+        <div class="flex items-center space-x-2 flex-wrap">
+            <!-- Open PDF in New Tab (Opens dedicated clean evaluation tab with PDF left + Marks right) -->
+            <a href="{% url 'valuation:marks_entry_minimal' assignment.id %}" target="_blank" id="btnOpenPdfNewTab" class="btn-pill-primary text-xs py-1.5 px-3.5 flex items-center gap-1.5 font-bold shadow-glow-brand" title="Open PDF viewer with marks input boxes in a clean, distraction-free new tab">
+                <svg class="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+                <span>Open PDF in New Tab</span>
+            </a>
+
+            <!-- Dual-Pane View Switcher -->
+            <div class="flex bg-stone-100 p-0.5 rounded-xl border border-stone-200 text-xs font-semibold">
+                <button type="button" id="btnSplitView" class="px-2.5 py-1 rounded-lg bg-white shadow-xs text-brand-700 font-bold transition flex items-center gap-1" title="Side-by-side Dual Pane View">
+                    <span>◫</span> <span class="hidden sm:inline">Split</span>
                 </button>
-                <button type="button" id="btnPdfOnly" class="px-3.5 py-1 rounded-full text-slate-600 hover:text-slate-900 transition">
-                    PDF Only
+                <button type="button" id="btnPdfOnly" class="px-2.5 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition flex items-center gap-1" title="Expand Scanned PDF Full Width">
+                    <span>📄</span> <span class="hidden sm:inline">PDF</span>
                 </button>
-                <button type="button" id="btnMarksOnly" class="px-3.5 py-1 rounded-full text-slate-600 hover:text-slate-900 transition">
-                    Marks Only
+                <button type="button" id="btnMarksOnly" class="px-2.5 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition flex items-center gap-1" title="Expand Marks Panel Full Width">
+                    <span>✍️</span> <span class="hidden sm:inline">Marks</span>
                 </button>
             </div>
         </div>
     </div>
 
-    <!-- DUAL-PANE SPLIT CONTAINER -->
-    <div class="flex flex-col lg:flex-row gap-5 viewport-h overflow-hidden">
+    <!-- ============================================================== -->
+    <!-- MAIN WORKSPACE: SIDE-BY-SIDE DUAL-PANE VIEW (PDF LEFT, MARKS RIGHT) -->
+    <!-- ============================================================== -->
+    <div id="evalContainer" class="flex flex-col lg:flex-row gap-3.5 viewport-eval overflow-hidden">
         
-        <!-- ============================================== -->
-        <!-- LEFT PANE: SCANNED ANSWER SCRIPT BOOKLET VIEWER -->
-        <!-- ============================================== -->
-        <div id="pdfPane" class="w-full lg:w-7/12 h-full flex flex-col bg-white rounded-3xl border border-stone-200/90 shadow-soft overflow-hidden transition-all duration-200">
+        <!-- ============================================================== -->
+        <!-- LEFT PANE: STUDENT'S SCANNED ANSWER SCRIPT PDF & SWIPER       -->
+        <!-- ============================================================== -->
+        <div id="pdfPane" class="w-full lg:w-7/12 xl:w-8/12 h-[560px] lg:h-full flex flex-col bg-white rounded-2xl border border-stone-200/90 shadow-soft overflow-hidden transition-all duration-200">
             <!-- Enhanced Booklet Navigation Toolbar -->
-            <div class="px-3.5 py-2.5 bg-slate-900 text-white flex items-center justify-between text-xs flex-wrap gap-2">
+            <div class="px-3 py-2 bg-slate-900 text-white flex items-center justify-between text-xs flex-wrap gap-2 select-none">
                 <div class="flex items-center space-x-2">
-                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold text-[10px] tracking-wide border border-emerald-500/30">
+                    <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold text-[10px] tracking-wide border border-emerald-500/30">
                         <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                        BOOKLET SWIPER
+                        SCANNED SCRIPT
                     </span>
-                    <span class="font-mono font-bold text-slate-200 hidden sm:inline">{{ student.register_number }}</span>
+                    <span class="font-mono text-slate-300 text-xs hidden sm:inline">{{ student.register_number }}</span>
                 </div>
 
                 <!-- Navigation Controls -->
-                <div class="flex items-center space-x-1.5 bg-slate-800/90 px-2 py-1 rounded-xl border border-slate-700/80">
-                    <button type="button" id="btnBookletPrev" class="px-2.5 py-1 bg-slate-700 hover:bg-slate-600 text-white font-bold rounded-lg transition text-xs flex items-center gap-1 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed" title="Previous Page (Left Arrow)">
+                <div class="flex items-center space-x-1 bg-slate-800/90 px-2 py-0.5 rounded-lg border border-slate-700/80">
+                    <button type="button" id="btnBookletPrev" class="px-2 py-1 bg-slate-700 hover:bg-slate-600 text-white font-bold rounded transition text-xs flex items-center gap-1 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed" title="Previous Page (Left Arrow)">
                         ◀ Prev
                     </button>
                     <div class="flex items-center space-x-1 px-1 font-mono text-xs">
-                        <span>Page</span>
+                        <span class="text-slate-400">Page</span>
                         <select id="bookletPageSelect" class="bg-slate-900 border border-slate-600 text-emerald-300 font-bold rounded px-1.5 py-0.5 text-xs focus:ring-1 focus:ring-emerald-400 outline-none cursor-pointer">
-                            <option value="1">1</option>
-                            <option value="2">2</option>
-                            <option value="3">3</option>
-                            <option value="4">4</option>
-                            <option value="5">5</option>
-                            <option value="6">6</option>
+                            {% for p_num in available_pages %}
+                            <option value="{{ p_num }}">{{ p_num }}</option>
+                            {% endfor %}
                         </select>
-                        <span class="text-slate-400">/ <span id="totalPagesText">6</span></span>
+                        <span class="text-slate-400">/ <span id="totalPagesText">{{ total_pages|default:6 }}</span></span>
                     </div>
-                    <button type="button" id="btnBookletNext" class="px-2.5 py-1 bg-slate-700 hover:bg-slate-600 text-white font-bold rounded-lg transition text-xs flex items-center gap-1 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed" title="Next Page (Right Arrow)">
+                    <button type="button" id="btnBookletNext" class="px-2 py-1 bg-slate-700 hover:bg-slate-600 text-white font-bold rounded transition text-xs flex items-center gap-1 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed" title="Next Page (Right Arrow)">
                         Next ▶
                     </button>
                 </div>
 
                 <!-- Zoom & View Tools -->
                 <div class="flex items-center space-x-1">
-                    <button type="button" id="btnZoomOut" class="w-7 h-7 bg-slate-800 hover:bg-slate-700 rounded-lg text-slate-300 font-bold text-sm transition flex items-center justify-center active:scale-95" title="Zoom Out">－</button>
-                    <span id="zoomLabel" class="font-mono text-[11px] text-slate-300 px-1 min-w-[38px] text-center">100%</span>
-                    <button type="button" id="btnZoomIn" class="w-7 h-7 bg-slate-800 hover:bg-slate-700 rounded-lg text-slate-300 font-bold text-sm transition flex items-center justify-center active:scale-95" title="Zoom In">＋</button>
-                    <button type="button" id="btnZoomReset" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 rounded-lg text-slate-400 hover:text-white text-[11px] font-semibold transition" title="Fit to View">Fit</button>
-                    <button type="button" id="btnRotateBooklet" class="w-7 h-7 bg-slate-800 hover:bg-slate-700 rounded-lg text-slate-300 hover:text-white text-xs transition flex items-center justify-center" title="Rotate 90°">⟳</button>
-                    <button type="button" id="btnToggleViewerMode" class="ml-1 px-2.5 py-1 bg-slate-800 hover:bg-slate-700 rounded-lg text-slate-300 hover:text-white text-[11px] font-semibold transition flex items-center gap-1" title="Toggle between booklet swiper and native PDF">
-                        <span>📄 Native PDF</span>
+                    <button type="button" id="btnZoomOut" class="w-6 h-6 bg-slate-800 hover:bg-slate-700 rounded text-slate-300 font-bold text-xs transition flex items-center justify-center active:scale-95" title="Zoom Out">－</button>
+                    <span id="zoomLabel" class="font-mono text-[11px] text-slate-300 px-1 min-w-[34px] text-center">100%</span>
+                    <button type="button" id="btnZoomIn" class="w-6 h-6 bg-slate-800 hover:bg-slate-700 rounded text-slate-300 font-bold text-xs transition flex items-center justify-center active:scale-95" title="Zoom In">＋</button>
+                    <button type="button" id="btnZoomReset" class="px-1.5 py-0.5 bg-slate-800 hover:bg-slate-700 rounded text-slate-400 hover:text-white text-[10px] font-semibold transition" title="Fit to View">Fit</button>
+                    <button type="button" id="btnRotateBooklet" class="w-6 h-6 bg-slate-800 hover:bg-slate-700 rounded text-slate-300 hover:text-white text-xs transition flex items-center justify-center" title="Rotate 90°">⟳</button>
+                    <button type="button" id="btnToggleViewerMode" class="ml-1 px-2 py-0.5 bg-slate-800 hover:bg-slate-700 rounded text-slate-300 hover:text-white text-[10px] font-semibold transition flex items-center gap-1" title="Toggle between booklet swiper and native PDF">
+                        <span>📄 PDF</span>
                     </button>
                 </div>
             </div>
 
             <!-- Swipe Instruction Hint Bar -->
-            <div class="px-4 py-1 bg-amber-50/80 border-b border-amber-200/60 text-[11px] text-amber-900 flex items-center justify-between">
-                <span class="flex items-center gap-1.5 font-medium">
+            <div class="px-3 py-1 bg-amber-50/90 border-b border-amber-200/70 text-[10px] sm:text-[11px] text-amber-900 flex items-center justify-between">
+                <span class="flex items-center gap-1.5 font-medium truncate">
                     <span>👉</span>
-                    <span><b>Swipe horizontally</b> (touch / mouse drag), click <b>◀ / ▶</b>, or press <b>Left / Right Arrow</b> keys to turn pages</span>
+                    <span><b>Swipe / Drag horizontally</b> or use <b>◀ / ▶ keys</b> to flip booklet pages</span>
                 </span>
-                <span class="text-amber-700/80 font-mono text-[10px] hidden sm:inline">Scanned 150 DPI · Smooth Carousel</span>
+                <span class="text-amber-700/90 font-mono text-[10px] hidden sm:inline flex-shrink-0">
+                    <span class="text-emerald-700 font-bold">P2-P3:</span> Part A &bull; <span class="text-warm-700 font-bold">P4-P5:</span> Part B &bull; <span class="text-purple-700 font-bold">P6:</span> Part C
+                </span>
             </div>
 
-            <!-- Booklet Swiper Body Container -->
+            <!-- Booklet Swiper Carousel Container -->
             <div id="swiperContainer" class="flex-1 bg-stone-900 relative overflow-hidden flex flex-col select-none">
                 <!-- Swiper Viewport -->
                 <div id="swiperViewport" class="flex-1 overflow-hidden relative cursor-grab active:cursor-grabbing flex items-center justify-center">
                     <div id="swiperTrack" class="flex h-full w-full transition-transform duration-300 ease-out">
-                        {% for p_num in "123456"|make_list %}
+                        {% for p_num in available_pages %}
                         <div class="swiper-slide flex-shrink-0 w-full h-full flex items-center justify-center p-2 overflow-auto" data-page="{{ p_num }}">
                             <div class="booklet-zoom-wrapper transition-transform duration-150 origin-center max-h-full max-w-full flex items-center justify-center">
                                 <img 
                                     src="/media/scanned_scripts/{{ student.register_number }}/page_{{ p_num }}.jpg" 
                                     onerror="this.onerror=null; this.src='/media/scanned_scripts/714021104001/page_{{ p_num }}.jpg';"
                                     alt="Answer Booklet Page {{ p_num }}" 
-                                    class="max-h-[70vh] max-w-full object-contain rounded shadow-2xl border border-stone-700/50 pointer-events-none"
+                                    class="max-h-[calc(100vh-320px)] lg:max-h-[calc(100vh-290px)] max-w-full object-contain rounded shadow-2xl border border-stone-700/50 pointer-events-none"
                                 />
                             </div>
                         </div>
@@ -144,22 +183,22 @@
                 </div>
 
                 <!-- Bottom Thumbnail Filmstrip -->
-                <div class="bg-slate-950/95 border-t border-slate-800 px-3 py-1.5 flex items-center justify-center space-x-2 overflow-x-auto z-10">
-                    {% for p_num in "123456"|make_list %}
-                    <button type="button" class="thumb-btn flex flex-col items-center p-0.5 rounded-lg border-2 transition-all duration-150 {% if forloop.first %}border-emerald-400 bg-emerald-500/20 scale-105{% else %}border-transparent hover:border-slate-600 opacity-60 hover:opacity-100{% endif %}" data-target-page="{{ p_num }}">
+                <div class="bg-slate-950/95 border-t border-slate-800 px-3 py-1 flex items-center justify-center space-x-2 overflow-x-auto z-10 flex-shrink-0">
+                    {% for p_num in available_pages %}
+                    <button type="button" class="thumb-btn flex flex-col items-center p-0.5 rounded-lg border-2 transition-all duration-150 {% if forloop.first %}border-emerald-400 bg-emerald-500/20 scale-105{% else %}border-transparent hover:border-slate-600 opacity-60 hover:opacity-100{% endif %}" data-target-page="{{ p_num }}" title="Jump to Page {{ p_num }}">
                         <img 
                             src="/media/scanned_scripts/{{ student.register_number }}/page_{{ p_num }}.jpg" 
                             onerror="this.onerror=null; this.src='/media/scanned_scripts/714021104001/page_{{ p_num }}.jpg';"
-                            class="h-10 w-7 object-cover rounded pointer-events-none" 
+                            class="h-8 w-6 object-cover rounded pointer-events-none" 
                             alt="Thumb {{ p_num }}" 
                         />
-                        <span class="text-[9px] font-mono font-bold text-slate-300 mt-0.5">P{{ p_num }}</span>
+                        <span class="text-[8px] font-mono font-bold text-slate-300 mt-0.5">P{{ p_num }}</span>
                     </button>
                     {% endfor %}
                 </div>
             </div>
 
-            <!-- Alternative Native PDF Iframe Container (Hidden by default) -->
+            <!-- Alternative Native PDF Container (Hidden by default) -->
             <div id="nativePdfContainer" class="flex-1 bg-stone-100/60 relative overflow-hidden hidden">
                 {% if assignment.answer_script_pdf %}
                 <iframe 
@@ -175,10 +214,10 @@
                 </iframe>
                 {% else %}
                 <div class="h-full flex flex-col items-center justify-center p-8 text-center">
-                    <div class="w-16 h-16 rounded-3xl bg-warm-50 text-warm-600 border border-warm-200 flex items-center justify-center mb-4 text-2xl shadow-sm">
+                    <div class="w-14 h-14 rounded-2xl bg-warm-50 text-warm-600 border border-warm-200 flex items-center justify-center mb-3 text-2xl shadow-sm">
                         📄
                     </div>
-                    <h4 class="font-bold text-slate-800 text-base">No Scanned Answer Script Uploaded</h4>
+                    <h4 class="font-bold text-slate-800 text-sm">No Scanned Answer Script Uploaded</h4>
                     <p class="text-xs text-slate-500 max-w-sm mt-1">
                         An answer script PDF has not been attached to this student record yet.
                     </p>
@@ -187,183 +226,292 @@
             </div>
         </div>
 
-        <!-- ============================================== -->
-        <!-- RIGHT PANE: QUESTION-WISE MARKS ENTRY FORM -->
-        <!-- ============================================== -->
-        <div id="marksPane" class="w-full lg:w-5/12 h-full flex flex-col overflow-y-auto pr-1 transition-all duration-200">
-            <form id="evaluationForm" method="POST" action="{% url 'valuation:marks_entry' assignment.id %}" class="space-y-4">
-                {% csrf_token %}
-                <input type="hidden" name="action" id="formAction" value="save_draft">
-
-                <!-- LOT SECTION (Emerald Container) -->
-                {% if lot_questions %}
-                <div class="bg-white rounded-3xl border border-stone-200/90 shadow-soft overflow-hidden">
-                    <div class="px-5 py-3.5 bg-emerald-50/80 border-b border-emerald-100 flex items-center justify-between">
-                        <div class="flex items-center space-x-2">
-                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>
-                            <h4 class="font-extrabold text-emerald-950 text-sm">Part A: LOT (Lower Order)</h4>
-                        </div>
-                        <div class="text-right">
-                            <span class="text-[10px] font-bold text-emerald-800 uppercase tracking-wider">Subtotal: </span>
-                            <span id="lotTotalDisplay" class="font-mono font-black text-emerald-700 text-base">0.00</span>
+        <!-- ============================================================== -->
+        <!-- RIGHT PANE: QUESTION-WISE MARKS ENTRY PANEL                   -->
+        <!-- Positioned towards the right side of the PDF viewer           -->
+        <!-- ============================================================== -->
+        <div id="marksPane" class="w-full lg:w-5/12 xl:w-4/12 h-[600px] lg:h-full flex flex-col bg-white rounded-2xl border border-stone-200/90 shadow-soft overflow-hidden transition-all duration-200">
+            
+            <!-- Fixed Header: Panel Title, Graded Counter & Quick Jump Tabs -->
+            <div class="p-3 bg-stone-50 border-b border-stone-200/80 flex-shrink-0 space-y-2">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-2">
+                        <span class="w-6 h-6 rounded-lg bg-brand-50 border border-brand-200 text-brand-700 flex items-center justify-center text-xs">✍️</span>
+                        <div>
+                            <h3 class="font-black text-slate-900 text-xs sm:text-sm leading-tight">Question-Wise Marks</h3>
+                            <span class="text-[10px] text-slate-500">Side-by-side live scoring</span>
                         </div>
                     </div>
-
-                    <div class="p-4 grid grid-cols-2 sm:grid-cols-3 gap-3">
-                        {% for q in lot_questions %}
-                        <div class="p-3 rounded-2xl border border-stone-200/80 bg-stone-50/50 hover:bg-white hover:border-emerald-300 hover:shadow-xs transition flex flex-col justify-between">
-                            <div class="flex items-center justify-between mb-1.5">
-                                <span class="font-mono font-bold text-emerald-800 text-xs">{{ q.question_number }}</span>
-                                <span class="text-[10px] font-semibold text-slate-500 bg-white px-1.5 py-0.5 rounded-full border border-stone-200">Max {{ q.maximum_marks }}</span>
-                            </div>
-                            <div>
-                                <input type="number" 
-                                       step="0.5" 
-                                       min="0" 
-                                       max="{{ q.maximum_marks }}" 
-                                       name="marks_{{ q.id }}" 
-                                       id="input_q_{{ q.id }}"
-                                       data-category="LOT"
-                                       data-max="{{ q.maximum_marks }}"
-                                       data-compulsory="{{ q.is_compulsory|yesno:'true,false' }}"
-                                       value="{% with q_id=q.id %}{% for key, val in existing_marks.items %}{% if key == q_id %}{{ val }}{% endif %}{% endfor %}{% endwith %}"
-                                       placeholder="-"
-                                       class="mark-input w-full px-2.5 py-1.5 rounded-xl border border-stone-300 font-mono font-bold text-center text-slate-900 text-base outline-none transition {% if errors|default:None and q.id in errors %}input-error{% endif %}">
-                                <p id="error_q_{{ q.id }}" class="text-[10px] text-rose-600 mt-1 font-semibold text-center {% if not errors or q.id not in errors %}hidden{% endif %}">
-                                    {% for key, err in errors.items %}{% if key == q.id %}{{ err }}{% endif %}{% endfor %}
-                                </p>
-                            </div>
+                    <!-- Graded Counter Badge & Inter-Tab Sync Indicator -->
+                    <div class="flex items-center space-x-2">
+                        <div id="tabSyncStatusBadge" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-[10px] font-bold text-emerald-800">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                            <span>Live Synced</span>
                         </div>
-                        {% endfor %}
+                        <div class="flex items-center space-x-1.5 bg-white border border-stone-200 px-2.5 py-1 rounded-full shadow-xs">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                            <span class="text-[10px] font-bold text-slate-700">
+                                <span id="gradedCount">0</span> / 28 Graded
+                            </span>
+                        </div>
                     </div>
                 </div>
-                {% endif %}
 
-                <!-- MOT SECTION (Warm Tangerine Container) -->
-                {% if mot_questions %}
-                <div class="bg-white rounded-3xl border border-stone-200/90 shadow-soft overflow-hidden">
-                    <div class="px-5 py-3.5 bg-warm-50/80 border-b border-warm-100 flex items-center justify-between">
-                        <div class="flex items-center space-x-2">
-                            <span class="w-2.5 h-2.5 rounded-full bg-warm-600"></span>
-                            <h4 class="font-extrabold text-warm-950 text-sm">Part B: MOT (Middle Order)</h4>
-                        </div>
-                        <div class="text-right">
-                            <span class="text-[10px] font-bold text-warm-800 uppercase tracking-wider">Subtotal: </span>
-                            <span id="motTotalDisplay" class="font-mono font-black text-warm-700 text-base">0.00</span>
-                        </div>
-                    </div>
-
-                    <div class="p-4 grid grid-cols-2 sm:grid-cols-3 gap-3">
-                        {% for q in mot_questions %}
-                        <div class="p-3 rounded-2xl border border-stone-200/80 bg-stone-50/50 hover:bg-white hover:border-warm-300 hover:shadow-xs transition flex flex-col justify-between">
-                            <div class="flex items-center justify-between mb-1.5">
-                                <span class="font-mono font-bold text-warm-800 text-xs">{{ q.question_number }}</span>
-                                <span class="text-[10px] font-semibold text-slate-500 bg-white px-1.5 py-0.5 rounded-full border border-stone-200">Max {{ q.maximum_marks }}</span>
-                            </div>
-                            <div>
-                                <input type="number" 
-                                       step="0.5" 
-                                       min="0" 
-                                       max="{{ q.maximum_marks }}" 
-                                       name="marks_{{ q.id }}" 
-                                       id="input_q_{{ q.id }}"
-                                       data-category="MOT"
-                                       data-max="{{ q.maximum_marks }}"
-                                       data-compulsory="{{ q.is_compulsory|yesno:'true,false' }}"
-                                       value="{% with q_id=q.id %}{% for key, val in existing_marks.items %}{% if key == q_id %}{{ val }}{% endif %}{% endfor %}{% endwith %}"
-                                       placeholder="-"
-                                       class="mark-input w-full px-2.5 py-1.5 rounded-xl border border-stone-300 font-mono font-bold text-center text-slate-900 text-base outline-none transition {% if errors|default:None and q.id in errors %}input-error{% endif %}">
-                                <p id="error_q_{{ q.id }}" class="text-[10px] text-rose-600 mt-1 font-semibold text-center {% if not errors or q.id not in errors %}hidden{% endif %}">
-                                    {% for key, err in errors.items %}{% if key == q.id %}{{ err }}{% endif %}{% endfor %}
-                                </p>
-                            </div>
-                        </div>
-                        {% endfor %}
-                    </div>
+                <!-- Category Quick-Filter Tabs -->
+                <div class="flex items-center space-x-1 text-[11px] font-bold">
+                    <button type="button" class="category-filter-btn flex-1 py-1 px-1.5 text-center rounded-lg bg-white border border-stone-300 text-brand-700 shadow-xs transition" data-target="all">
+                        All
+                    </button>
+                    <button type="button" class="category-filter-btn flex-1 py-1 px-1.5 text-center rounded-lg bg-stone-100/80 text-emerald-800 hover:bg-emerald-50 transition" data-target="lot">
+                        Part A (LOT)
+                    </button>
+                    <button type="button" class="category-filter-btn flex-1 py-1 px-1.5 text-center rounded-lg bg-stone-100/80 text-warm-800 hover:bg-warm-50 transition" data-target="mot">
+                        Part B (MOT)
+                    </button>
+                    <button type="button" class="category-filter-btn flex-1 py-1 px-1.5 text-center rounded-lg bg-stone-100/80 text-purple-800 hover:bg-purple-50 transition" data-target="hot">
+                        Part C (HOT)
+                    </button>
                 </div>
-                {% endif %}
+            </div>
 
-                <!-- HOT SECTION (Lavender Purple Container) -->
-                {% if hot_questions %}
-                <div class="bg-white rounded-3xl border border-stone-200/90 shadow-soft overflow-hidden mb-16">
-                    <div class="px-5 py-3.5 bg-purple-50/80 border-b border-purple-100 flex items-center justify-between">
-                        <div class="flex items-center space-x-2">
-                            <span class="w-2.5 h-2.5 rounded-full bg-purple-600"></span>
-                            <h4 class="font-extrabold text-purple-950 text-sm">Part C: HOT (Higher Order)</h4>
-                        </div>
-                        <div class="text-right">
-                            <span class="text-[10px] font-bold text-purple-800 uppercase tracking-wider">Subtotal: </span>
-                            <span id="hotTotalDisplay" class="font-mono font-black text-purple-700 text-base">0.00</span>
-                        </div>
-                    </div>
+            <!-- Scrollable Body: Form with Question Sections -->
+            <div class="flex-1 overflow-y-auto p-3 space-y-3 eval-scrollbar">
+                <form id="evaluationForm" method="POST" action="{% url 'valuation:marks_entry' assignment.id %}" class="space-y-3.5">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" id="formAction" value="save_draft">
 
-                    <div class="p-4 grid grid-cols-2 sm:grid-cols-3 gap-3">
-                        {% for q in hot_questions %}
-                        <div class="p-3 rounded-2xl border border-stone-200/80 bg-stone-50/50 hover:bg-white hover:border-purple-300 hover:shadow-xs transition flex flex-col justify-between">
-                            <div class="flex items-center justify-between mb-1.5">
-                                <span class="font-mono font-bold text-purple-800 text-xs">{{ q.question_number }}</span>
-                                <span class="text-[10px] font-semibold text-slate-500 bg-white px-1.5 py-0.5 rounded-full border border-stone-200">Max {{ q.maximum_marks }}</span>
+                    <!-- ============================================== -->
+                    <!-- PART A: LOT QUESTIONS (Compact 2-Column Grid)  -->
+                    <!-- ============================================== -->
+                    {% if lot_questions %}
+                    <div id="sectionLot" class="rounded-xl border border-emerald-200 bg-white overflow-hidden shadow-xs">
+                        <!-- Section Header -->
+                        <div class="px-3 py-2 bg-emerald-50/80 border-b border-emerald-100 flex items-center justify-between">
+                            <div class="flex items-center space-x-2">
+                                <span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>
+                                <div>
+                                    <h4 class="font-extrabold text-emerald-950 text-xs">Part A: LOT (Q1 – Q20)</h4>
+                                    <span class="text-[10px] text-emerald-700/80">1.0 Mark each &bull; Pages 2 & 3</span>
+                                </div>
                             </div>
-                            <div>
-                                <input type="number" 
-                                       step="0.5" 
-                                       min="0" 
-                                       max="{{ q.maximum_marks }}" 
-                                       name="marks_{{ q.id }}" 
-                                       id="input_q_{{ q.id }}"
-                                       data-category="HOT"
-                                       data-max="{{ q.maximum_marks }}"
-                                       data-compulsory="{{ q.is_compulsory|yesno:'true,false' }}"
-                                       value="{% with q_id=q.id %}{% for key, val in existing_marks.items %}{% if key == q_id %}{{ val }}{% endif %}{% endfor %}{% endwith %}"
-                                       placeholder="-"
-                                       class="mark-input w-full px-2.5 py-1.5 rounded-xl border border-stone-300 font-mono font-bold text-center text-slate-900 text-base outline-none transition {% if errors|default:None and q.id in errors %}input-error{% endif %}">
-                                <p id="error_q_{{ q.id }}" class="text-[10px] text-rose-600 mt-1 font-semibold text-center {% if not errors or q.id not in errors %}hidden{% endif %}">
-                                    {% for key, err in errors.items %}{% if key == q.id %}{{ err }}{% endif %}{% endfor %}
-                                </p>
+                            <div class="flex items-center space-x-2">
+                                <div class="flex items-center space-x-1">
+                                    <button type="button" class="btn-jump-page px-1.5 py-0.5 rounded bg-white text-emerald-800 border border-emerald-300 font-mono text-[9px] font-bold hover:bg-emerald-100" data-target="2" title="View Page 2 answers">P2</button>
+                                    <button type="button" class="btn-jump-page px-1.5 py-0.5 rounded bg-white text-emerald-800 border border-emerald-300 font-mono text-[9px] font-bold hover:bg-emerald-100" data-target="3" title="View Page 3 answers">P3</button>
+                                </div>
+                                <div class="text-right pl-1 border-l border-emerald-200">
+                                    <span class="text-[9px] font-bold text-emerald-800 uppercase block leading-none">Subtotal</span>
+                                    <span id="lotTotalDisplay" class="font-mono font-black text-emerald-700 text-xs">0.00</span>
+                                </div>
                             </div>
                         </div>
-                        {% endfor %}
+
+                        <!-- 2-Column Compact Grid for Q1 to Q20 -->
+                        <div class="p-2.5 grid grid-cols-2 gap-2">
+                            {% for q in lot_questions %}
+                            <div class="flex items-center justify-between p-1.5 rounded-lg bg-stone-50/70 border border-stone-200/90 hover:border-emerald-300 hover:bg-emerald-50/20 transition">
+                                <div class="flex items-center space-x-1.5 min-w-0">
+                                    <span class="w-6 h-6 rounded-md bg-emerald-100/90 text-emerald-900 font-mono font-bold text-[11px] flex items-center justify-center flex-shrink-0">
+                                        {{ q.question_number }}
+                                    </span>
+                                    <span class="text-[10px] text-slate-400 font-mono">/ {{ q.maximum_marks|floatformat:0 }}</span>
+                                </div>
+                                <div class="flex flex-col items-end">
+                                    <input type="number" 
+                                           step="0.5" 
+                                           min="0" 
+                                           max="{{ q.maximum_marks }}" 
+                                           name="marks_{{ q.id }}" 
+                                           id="input_q_{{ q.id }}"
+                                           data-category="LOT"
+                                           data-max="{{ q.maximum_marks }}"
+                                           data-compulsory="{{ q.is_compulsory|yesno:'true,false' }}"
+                                           value="{% with q_id=q.id %}{% for key, val in existing_marks.items %}{% if key == q_id %}{{ val }}{% endif %}{% endfor %}{% endwith %}"
+                                           placeholder="-"
+                                           class="mark-input w-14 h-7 px-1 text-center font-mono font-bold text-xs rounded-md border border-stone-300 bg-white text-slate-900 outline-none transition focus:border-emerald-500 {% if errors|default:None and q.id in errors %}input-error{% endif %}">
+                                    <p id="error_q_{{ q.id }}" class="text-[9px] text-rose-600 font-semibold text-right leading-none mt-0.5 {% if not errors or q.id not in errors %}hidden{% endif %}">
+                                        {% for key, err in errors.items %}{% if key == q.id %}{{ err }}{% endif %}{% endfor %}
+                                    </p>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
                     </div>
-                </div>
-                {% endif %}
-            </form>
+                    {% endif %}
+
+                    <!-- ============================================== -->
+                    <!-- PART B: MOT QUESTIONS (Aligned Compact Rows)   -->
+                    <!-- ============================================== -->
+                    {% if mot_questions %}
+                    <div id="sectionMot" class="rounded-xl border border-warm-200 bg-white overflow-hidden shadow-xs">
+                        <!-- Section Header -->
+                        <div class="px-3 py-2 bg-warm-50/80 border-b border-warm-100 flex items-center justify-between">
+                            <div class="flex items-center space-x-2">
+                                <span class="w-2.5 h-2.5 rounded-full bg-warm-600"></span>
+                                <div>
+                                    <h4 class="font-extrabold text-warm-950 text-xs">Part B: MOT (Q21 – Q27)</h4>
+                                    <span class="text-[10px] text-warm-700/80">10.0 Marks each &bull; Pages 4 to 6</span>
+                                </div>
+                            </div>
+                            <div class="flex items-center space-x-2">
+                                <div class="flex items-center space-x-1">
+                                    <button type="button" class="btn-jump-page px-1.5 py-0.5 rounded bg-white text-warm-800 border border-warm-300 font-mono text-[9px] font-bold hover:bg-warm-100" data-target="4" title="Jump to Page 4">P4</button>
+                                    <button type="button" class="btn-jump-page px-1.5 py-0.5 rounded bg-white text-warm-800 border border-warm-300 font-mono text-[9px] font-bold hover:bg-warm-100" data-target="5" title="Jump to Page 5">P5</button>
+                                    <button type="button" class="btn-jump-page px-1.5 py-0.5 rounded bg-white text-warm-800 border border-warm-300 font-mono text-[9px] font-bold hover:bg-warm-100" data-target="6" title="Jump to Page 6">P6</button>
+                                </div>
+                                <div class="text-right pl-1 border-l border-warm-200">
+                                    <span class="text-[9px] font-bold text-warm-800 uppercase block leading-none">Subtotal</span>
+                                    <span id="motTotalDisplay" class="font-mono font-black text-warm-700 text-xs">0.00</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Compact Rows for Q21 to Q27 -->
+                        <div class="p-2.5 space-y-1.5">
+                            {% for q in mot_questions %}
+                            <div class="flex items-center justify-between p-2 rounded-lg bg-stone-50/70 border border-stone-200/90 hover:border-warm-300 hover:bg-warm-50/20 transition">
+                                <div class="flex items-center space-x-2 min-w-0">
+                                    <span class="w-7 h-7 rounded-md bg-warm-100/90 text-warm-900 font-mono font-bold text-xs flex items-center justify-center flex-shrink-0">
+                                        {{ q.question_number }}
+                                    </span>
+                                    <div class="min-w-0">
+                                        <div class="flex items-center gap-1.5">
+                                            <span class="text-xs font-bold text-slate-800 truncate">Question {{ q.question_number }}</span>
+                                            {% if q.is_compulsory %}
+                                            <span class="text-[9px] font-bold text-amber-700 bg-amber-100/80 px-1 py-0.2 rounded font-mono">REQ</span>
+                                            {% endif %}
+                                        </div>
+                                        <span class="text-[10px] text-slate-500 block font-mono">Max: {{ q.maximum_marks }} marks</span>
+                                    </div>
+                                </div>
+                                <div class="flex flex-col items-end">
+                                    <input type="number" 
+                                           step="0.5" 
+                                           min="0" 
+                                           max="{{ q.maximum_marks }}" 
+                                           name="marks_{{ q.id }}" 
+                                           id="input_q_{{ q.id }}"
+                                           data-category="MOT"
+                                           data-max="{{ q.maximum_marks }}"
+                                           data-compulsory="{{ q.is_compulsory|yesno:'true,false' }}"
+                                           value="{% with q_id=q.id %}{% for key, val in existing_marks.items %}{% if key == q_id %}{{ val }}{% endif %}{% endfor %}{% endwith %}"
+                                           placeholder="-"
+                                           class="mark-input w-16 h-8 px-2 text-center font-mono font-bold text-sm rounded-md border border-stone-300 bg-white text-slate-900 outline-none transition focus:border-warm-500 {% if errors|default:None and q.id in errors %}input-error{% endif %}">
+                                    <p id="error_q_{{ q.id }}" class="text-[9px] text-rose-600 font-semibold text-right leading-none mt-0.5 {% if not errors or q.id not in errors %}hidden{% endif %}">
+                                        {% for key, err in errors.items %}{% if key == q.id %}{{ err }}{% endif %}{% endfor %}
+                                    </p>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <!-- ============================================== -->
+                    <!-- PART C: HOT QUESTIONS (Aligned Compact Rows)   -->
+                    <!-- ============================================== -->
+                    {% if hot_questions %}
+                    <div id="sectionHot" class="rounded-xl border border-purple-200 bg-white overflow-hidden shadow-xs">
+                        <!-- Section Header -->
+                        <div class="px-3 py-2 bg-purple-50/80 border-b border-purple-100 flex items-center justify-between">
+                            <div class="flex items-center space-x-2">
+                                <span class="w-2.5 h-2.5 rounded-full bg-purple-600"></span>
+                                <div>
+                                    <h4 class="font-extrabold text-purple-950 text-xs">Part C: HOT (Q28 Case Study)</h4>
+                                    <span class="text-[10px] text-purple-700/80">10.0 Marks &bull; Page 6</span>
+                                </div>
+                            </div>
+                            <div class="flex items-center space-x-2">
+                                <button type="button" class="btn-jump-page px-1.5 py-0.5 rounded bg-white text-purple-800 border border-purple-300 font-mono text-[9px] font-bold hover:bg-purple-100" data-target="6" title="Jump to Page 6">P6</button>
+                                <div class="text-right pl-1 border-l border-purple-200">
+                                    <span class="text-[9px] font-bold text-purple-800 uppercase block leading-none">Subtotal</span>
+                                    <span id="hotTotalDisplay" class="font-mono font-black text-purple-700 text-xs">0.00</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Compact Rows for Q28 -->
+                        <div class="p-2.5 space-y-1.5">
+                            {% for q in hot_questions %}
+                            <div class="flex items-center justify-between p-2 rounded-lg bg-stone-50/70 border border-stone-200/90 hover:border-purple-300 hover:bg-purple-50/20 transition">
+                                <div class="flex items-center space-x-2 min-w-0">
+                                    <span class="w-7 h-7 rounded-md bg-purple-100/90 text-purple-900 font-mono font-bold text-xs flex items-center justify-center flex-shrink-0">
+                                        {{ q.question_number }}
+                                    </span>
+                                    <div class="min-w-0">
+                                        <div class="flex items-center gap-1.5">
+                                            <span class="text-xs font-bold text-slate-800 truncate">Q28: Case Study Evaluation</span>
+                                            {% if q.is_compulsory %}
+                                            <span class="text-[9px] font-bold text-purple-700 bg-purple-100/80 px-1 py-0.2 rounded font-mono">REQ</span>
+                                            {% endif %}
+                                        </div>
+                                        <span class="text-[10px] text-slate-500 block font-mono">Max: {{ q.maximum_marks }} marks</span>
+                                    </div>
+                                </div>
+                                <div class="flex flex-col items-end">
+                                    <input type="number" 
+                                           step="0.5" 
+                                           min="0" 
+                                           max="{{ q.maximum_marks }}" 
+                                           name="marks_{{ q.id }}" 
+                                           id="input_q_{{ q.id }}"
+                                           data-category="HOT"
+                                           data-max="{{ q.maximum_marks }}"
+                                           data-compulsory="{{ q.is_compulsory|yesno:'true,false' }}"
+                                           value="{% with q_id=q.id %}{% for key, val in existing_marks.items %}{% if key == q_id %}{{ val }}{% endif %}{% endfor %}{% endwith %}"
+                                           placeholder="-"
+                                           class="mark-input w-16 h-8 px-2 text-center font-mono font-bold text-sm rounded-md border border-stone-300 bg-white text-slate-900 outline-none transition focus:border-purple-500 {% if errors|default:None and q.id in errors %}input-error{% endif %}">
+                                    <p id="error_q_{{ q.id }}" class="text-[9px] text-rose-600 font-semibold text-right leading-none mt-0.5 {% if not errors or q.id not in errors %}hidden{% endif %}">
+                                        {% for key, err in errors.items %}{% if key == q.id %}{{ err }}{% endif %}{% endfor %}
+                                    </p>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+                </form>
+            </div>
         </div>
     </div>
 
-    <!-- STICKY BOTTOM VALUATION BAR (Redesigned with Cambridge Warm Style) -->
-    <div class="fixed bottom-0 left-0 right-0 lg:left-72 bg-white/95 backdrop-blur-md text-slate-900 border-t border-stone-200/90 py-3.5 px-6 lg:px-8 shadow-2xl z-30 flex flex-col sm:flex-row items-center justify-between gap-4">
+    <!-- ============================================================== -->
+    <!-- STICKY BOTTOM VALUATION BAR                                    -->
+    <!-- Subtotals, Grand Total & Submit Actions                         -->
+    <!-- ============================================================== -->
+    <div class="fixed bottom-0 left-0 right-0 lg:left-72 bg-white/95 backdrop-blur-md text-slate-900 border-t border-stone-200/90 py-3 px-4 lg:px-8 shadow-2xl z-30 flex flex-col sm:flex-row items-center justify-between gap-3">
         
         <!-- Subtotals Pills -->
         <div class="flex items-center space-x-2 text-xs">
-            <div class="flex items-center space-x-1.5 bg-emerald-50 px-3 py-1.5 rounded-full border border-emerald-200">
-                <span class="text-emerald-800 font-bold uppercase tracking-wider text-[10px]">LOT:</span>
+            <div class="flex items-center space-x-1.5 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
+                <span class="text-emerald-800 font-bold uppercase tracking-wider text-[9px]">LOT:</span>
                 <span id="bottomLot" class="font-mono font-bold text-emerald-800">0.00</span>
             </div>
-            <div class="flex items-center space-x-1.5 bg-warm-50 px-3 py-1.5 rounded-full border border-warm-200">
-                <span class="text-warm-800 font-bold uppercase tracking-wider text-[10px]">MOT:</span>
+            <div class="flex items-center space-x-1.5 bg-warm-50 px-2.5 py-1 rounded-full border border-warm-200">
+                <span class="text-warm-800 font-bold uppercase tracking-wider text-[9px]">MOT:</span>
                 <span id="bottomMot" class="font-mono font-bold text-warm-800">0.00</span>
             </div>
-            <div class="flex items-center space-x-1.5 bg-purple-50 px-3 py-1.5 rounded-full border border-purple-200">
-                <span class="text-purple-800 font-bold uppercase tracking-wider text-[10px]">HOT:</span>
+            <div class="flex items-center space-x-1.5 bg-purple-50 px-2.5 py-1 rounded-full border border-purple-200">
+                <span class="text-purple-800 font-bold uppercase tracking-wider text-[9px]">HOT:</span>
                 <span id="bottomHot" class="font-mono font-bold text-purple-800">0.00</span>
             </div>
         </div>
 
         <!-- Grand Total & Action Buttons -->
-        <div class="flex items-center space-x-5">
+        <div class="flex items-center space-x-4">
             <div class="text-right">
                 <span class="text-[9px] uppercase font-bold text-slate-400 tracking-wider block">Grand Total</span>
                 <div class="flex items-baseline space-x-1">
-                    <span id="bottomGrand" class="font-mono font-black text-2xl text-slate-900">0.00</span>
+                    <span id="bottomGrand" class="font-mono font-black text-xl text-slate-900">0.00</span>
                     <span class="text-xs text-slate-400 font-mono">/ {{ subject.maximum_total_marks }}</span>
                 </div>
             </div>
 
-            <div class="flex items-center space-x-3">
-                <button type="button" id="saveDraftBtn" class="btn-pill-secondary text-xs font-bold py-2.5 px-4">
+            <div class="flex items-center space-x-2.5">
+                <button type="button" id="saveDraftBtn" class="btn-pill-secondary text-xs font-bold py-2 px-3.5 transition active:scale-95">
                     Save Draft
                 </button>
-                <button type="button" id="finalSubmitBtn" class="btn-pill-primary text-xs font-bold py-2.5 px-5 shadow-glow-brand">
+                <button type="button" id="finalSubmitBtn" class="btn-pill-primary text-xs font-bold py-2 px-4 shadow-glow-brand transition active:scale-95">
                     Submit Evaluation &rarr;
                 </button>
             </div>
@@ -371,44 +519,46 @@
     </div>
 </div>
 
-<!-- SUBMISSION CONFIRMATION MODAL -->
+<!-- ============================================================== -->
+<!-- SUBMISSION CONFIRMATION MODAL                                  -->
+<!-- ============================================================== -->
 <div id="confirmModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
-    <div class="bg-white rounded-3xl max-w-md w-full p-7 shadow-2xl border border-stone-200">
-        <div class="w-14 h-14 rounded-2xl bg-warm-50 text-warm-600 border border-warm-200 flex items-center justify-center mx-auto mb-4 text-2xl shadow-sm">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-stone-200">
+        <div class="w-12 h-12 rounded-2xl bg-warm-50 text-warm-600 border border-warm-200 flex items-center justify-center mx-auto mb-3 text-xl shadow-sm">
             🔒
         </div>
-        <h4 class="text-xl font-black text-slate-900 text-center">Confirm Final Submission</h4>
-        <p class="text-xs text-slate-600 text-center mt-2 leading-relaxed">
+        <h4 class="text-lg font-black text-slate-900 text-center">Confirm Final Submission</h4>
+        <p class="text-xs text-slate-600 text-center mt-1.5 leading-relaxed">
             Finalize evaluation for <span class="font-bold text-slate-900">{{ student.student_name }}</span> (<span class="font-mono font-bold text-brand-700">{{ student.register_number }}</span>)?
             <br>
             <span class="text-warm-700 font-semibold mt-1 block">Once submitted, this script will be permanently locked and archived.</span>
         </p>
 
-        <div class="my-5 p-4 bg-stone-50 rounded-2xl border border-stone-200 grid grid-cols-4 text-center font-mono text-xs">
+        <div class="my-4 p-3.5 bg-stone-50 rounded-2xl border border-stone-200 grid grid-cols-4 text-center font-mono text-xs">
             <div>
-                <span class="block text-[10px] text-slate-400 font-bold uppercase">LOT</span>
-                <span id="modalLot" class="font-bold text-emerald-700 text-sm">0.00</span>
+                <span class="block text-[9px] text-slate-400 font-bold uppercase">LOT</span>
+                <span id="modalLot" class="font-bold text-emerald-700 text-xs sm:text-sm">0.00</span>
             </div>
             <div>
-                <span class="block text-[10px] text-slate-400 font-bold uppercase">MOT</span>
-                <span id="modalMot" class="font-bold text-warm-700 text-sm">0.00</span>
+                <span class="block text-[9px] text-slate-400 font-bold uppercase">MOT</span>
+                <span id="modalMot" class="font-bold text-warm-700 text-xs sm:text-sm">0.00</span>
             </div>
             <div>
-                <span class="block text-[10px] text-slate-400 font-bold uppercase">HOT</span>
-                <span id="modalHot" class="font-bold text-purple-700 text-sm">0.00</span>
+                <span class="block text-[9px] text-slate-400 font-bold uppercase">HOT</span>
+                <span id="modalHot" class="font-bold text-purple-700 text-xs sm:text-sm">0.00</span>
             </div>
             <div class="border-l border-stone-200">
-                <span class="block text-[10px] text-slate-400 font-bold uppercase">Grand</span>
-                <span id="modalGrand" class="font-black text-slate-900 text-sm">0.00</span>
+                <span class="block text-[9px] text-slate-400 font-bold uppercase">Grand</span>
+                <span id="modalGrand" class="font-black text-slate-900 text-xs sm:text-sm">0.00</span>
             </div>
         </div>
 
-        <div class="flex justify-end space-x-3 mt-6">
-            <button type="button" id="modalCancelBtn" class="btn-pill-secondary text-xs font-bold py-2.5 px-4">
+        <div class="flex justify-end space-x-2.5 mt-5">
+            <button type="button" id="modalCancelBtn" class="btn-pill-secondary text-xs font-bold py-2 px-3.5">
                 Go Back & Review
             </button>
-            <button type="button" id="modalConfirmBtn" class="btn-pill-primary text-xs font-bold py-2.5 px-5 shadow-glow-brand">
-                Confirm & Lock Evaluation
+            <button type="button" id="modalConfirmBtn" class="btn-pill-primary text-xs font-bold py-2 px-4 shadow-glow-brand">
+                Confirm & Lock
             </button>
         </div>
     </div>
@@ -430,6 +580,7 @@
         const bottomMot = document.getElementById('bottomMot');
         const bottomHot = document.getElementById('bottomHot');
         const bottomGrand = document.getElementById('bottomGrand');
+        const gradedCountElem = document.getElementById('gradedCount');
 
         const saveDraftBtn = document.getElementById('saveDraftBtn');
         const finalSubmitBtn = document.getElementById('finalSubmitBtn');
@@ -442,56 +593,208 @@
         const modalHot = document.getElementById('modalHot');
         const modalGrand = document.getElementById('modalGrand');
 
-        // Layout Toggles
+        // Pane Layout Elements
         const pdfPane = document.getElementById('pdfPane');
         const marksPane = document.getElementById('marksPane');
         const btnSplit = document.getElementById('btnSplitView');
         const btnPdfOnly = document.getElementById('btnPdfOnly');
         const btnMarksOnly = document.getElementById('btnMarksOnly');
 
-        function setActiveButton(activeBtn) {
-            [btnSplit, btnPdfOnly, btnMarksOnly].forEach(b => {
-                b.classList.remove('bg-white', 'shadow-xs', 'text-brand-700', 'font-bold');
-                b.classList.add('text-slate-600');
+        // Layout switching (Split, PDF Focus, Marks Focus)
+        if (btnSplit && btnPdfOnly && btnMarksOnly) {
+            function setActiveLayoutBtn(activeBtn) {
+                [btnSplit, btnPdfOnly, btnMarksOnly].forEach(b => {
+                    b.classList.remove('bg-white', 'shadow-xs', 'text-brand-700', 'font-bold');
+                    b.classList.add('text-slate-600');
+                });
+                activeBtn.classList.add('bg-white', 'shadow-xs', 'text-brand-700', 'font-bold');
+                activeBtn.classList.remove('text-slate-600');
+            }
+
+            btnSplit.addEventListener('click', function() {
+                setActiveLayoutBtn(btnSplit);
+                if (pdfPane) {
+                    pdfPane.className = 'w-full lg:w-7/12 xl:w-8/12 h-[560px] lg:h-full flex flex-col bg-white rounded-2xl border border-stone-200/90 shadow-soft overflow-hidden transition-all duration-200';
+                    pdfPane.classList.remove('hidden');
+                }
+                if (marksPane) {
+                    marksPane.className = 'w-full lg:w-5/12 xl:w-4/12 h-[600px] lg:h-full flex flex-col bg-white rounded-2xl border border-stone-200/90 shadow-soft overflow-hidden transition-all duration-200';
+                    marksPane.classList.remove('hidden');
+                }
             });
-            activeBtn.classList.add('bg-white', 'shadow-xs', 'text-brand-700', 'font-bold');
-            activeBtn.classList.remove('text-slate-600');
+
+            btnPdfOnly.addEventListener('click', function() {
+                setActiveLayoutBtn(btnPdfOnly);
+                if (pdfPane) {
+                    pdfPane.className = 'w-full h-full flex flex-col bg-white rounded-2xl border border-stone-200/90 shadow-soft overflow-hidden transition-all duration-200';
+                    pdfPane.classList.remove('hidden');
+                }
+                if (marksPane) {
+                    marksPane.classList.add('hidden');
+                }
+            });
+
+            btnMarksOnly.addEventListener('click', function() {
+                setActiveLayoutBtn(btnMarksOnly);
+                if (pdfPane) {
+                    pdfPane.classList.add('hidden');
+                }
+                if (marksPane) {
+                    marksPane.className = 'w-full h-full flex flex-col bg-white rounded-2xl border border-stone-200/90 shadow-soft overflow-hidden transition-all duration-200';
+                    marksPane.classList.remove('hidden');
+                }
+            });
         }
 
-        btnSplit.addEventListener('click', function() {
-            setActiveButton(btnSplit);
-            pdfPane.classList.remove('hidden');
-            pdfPane.classList.remove('lg:w-full');
-            pdfPane.classList.add('lg:w-7/12');
+        // Category Filter Tabs inside Marks Pane
+        const filterBtns = document.querySelectorAll('.category-filter-btn');
+        const sectionLot = document.getElementById('sectionLot');
+        const sectionMot = document.getElementById('sectionMot');
+        const sectionHot = document.getElementById('sectionHot');
 
-            marksPane.classList.remove('hidden');
-            marksPane.classList.remove('lg:w-full');
-            marksPane.classList.add('lg:w-5/12');
+        filterBtns.forEach(btn => {
+            btn.addEventListener('click', function() {
+                const target = this.dataset.target;
+                filterBtns.forEach(b => {
+                    b.classList.remove('bg-white', 'text-brand-700', 'shadow-xs', 'border', 'border-stone-300');
+                    b.classList.add('bg-stone-100/80');
+                });
+                this.classList.add('bg-white', 'text-brand-700', 'shadow-xs', 'border', 'border-stone-300');
+                this.classList.remove('bg-stone-100/80');
+
+                if (target === 'all') {
+                    if (sectionLot) sectionLot.classList.remove('hidden');
+                    if (sectionMot) sectionMot.classList.remove('hidden');
+                    if (sectionHot) sectionHot.classList.remove('hidden');
+                } else if (target === 'lot') {
+                    if (sectionLot) sectionLot.classList.remove('hidden');
+                    if (sectionMot) sectionMot.classList.add('hidden');
+                    if (sectionHot) sectionHot.classList.add('hidden');
+                } else if (target === 'mot') {
+                    if (sectionLot) sectionLot.classList.add('hidden');
+                    if (sectionMot) sectionMot.classList.remove('hidden');
+                    if (sectionHot) sectionHot.classList.add('hidden');
+                } else if (target === 'hot') {
+                    if (sectionLot) sectionLot.classList.add('hidden');
+                    if (sectionMot) sectionMot.classList.add('hidden');
+                    if (sectionHot) sectionHot.classList.remove('hidden');
+                }
+            });
         });
 
-        btnPdfOnly.addEventListener('click', function() {
-            setActiveButton(btnPdfOnly);
-            pdfPane.classList.remove('hidden');
-            pdfPane.classList.remove('lg:w-7/12');
-            pdfPane.classList.add('lg:w-full');
+        // ==============================================================
+        // REAL-TIME INTER-TAB SYNCHRONIZATION (BroadcastChannel & Storage)
+        // ==============================================================
+        const ASSIGNMENT_ID = "{{ assignment.id }}";
+        const CURRENT_TAB_ID = 'devs_tab_' + Math.random().toString(36).substring(2, 9);
+        const SYNC_CHANNEL_NAME = 'devs_eval_sync_' + ASSIGNMENT_ID;
+        let evalBroadcastChannel = null;
 
-            marksPane.classList.add('hidden');
+        if (typeof BroadcastChannel !== 'undefined') {
+            try {
+                evalBroadcastChannel = new BroadcastChannel(SYNC_CHANNEL_NAME);
+            } catch(e) {
+                console.warn('BroadcastChannel not available:', e);
+            }
+        }
+
+        // Floating sync toast alert helper
+        function showSyncToast(message) {
+            let toast = document.getElementById('syncToastNotification');
+            if (!toast) {
+                toast = document.createElement('div');
+                toast.id = 'syncToastNotification';
+                toast.className = 'fixed top-20 right-6 z-50 bg-slate-900/95 text-white text-xs font-semibold px-4 py-2.5 rounded-2xl shadow-2xl flex items-center gap-2 border border-slate-700/80 backdrop-blur-md transition-all duration-300 transform -translate-y-2 opacity-0 pointer-events-none';
+                document.body.appendChild(toast);
+            }
+            toast.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span><span>${message}</span>`;
+            toast.classList.remove('opacity-0', '-translate-y-2', 'pointer-events-none');
+            toast.classList.add('opacity-100', 'translate-y-0');
+
+            clearTimeout(window._syncToastTimeout);
+            window._syncToastTimeout = setTimeout(() => {
+                toast.classList.add('opacity-0', '-translate-y-2', 'pointer-events-none');
+                toast.classList.remove('opacity-100', 'translate-y-0');
+            }, 3000);
+        }
+
+        // Broadcast a mark change to other open tabs
+        function broadcastMarkChange(inputId, value) {
+            const payload = {
+                type: 'MARK_UPDATE',
+                assignmentId: ASSIGNMENT_ID,
+                inputId: inputId,
+                questionId: inputId.replace('input_q_', ''),
+                value: value,
+                sourceTab: CURRENT_TAB_ID,
+                timestamp: Date.now()
+            };
+
+            if (evalBroadcastChannel) {
+                try {
+                    evalBroadcastChannel.postMessage(payload);
+                } catch(e) {}
+            }
+
+            try {
+                localStorage.setItem(`devs_sync_${ASSIGNMENT_ID}_${payload.questionId}`, JSON.stringify(payload));
+            } catch(e) {}
+        }
+
+        // Apply a mark change coming from another tab
+        function applySyncedMark(payload) {
+            if (!payload || payload.assignmentId !== ASSIGNMENT_ID || payload.sourceTab === CURRENT_TAB_ID) {
+                return;
+            }
+            const input = document.getElementById(payload.inputId);
+            if (input && input.value !== payload.value) {
+                input.value = payload.value;
+                input.classList.add('ring-2', 'ring-emerald-400', 'bg-emerald-50/80');
+                setTimeout(() => {
+                    input.classList.remove('ring-2', 'ring-emerald-400', 'bg-emerald-50/80');
+                }, 900);
+                recalculateTotals(false); // Do not re-broadcast received value
+                showSyncToast(`✓ Synced Q${payload.questionId} = ${payload.value || '0'}`);
+            }
+        }
+
+        // Listen for BroadcastChannel messages
+        if (evalBroadcastChannel) {
+            evalBroadcastChannel.onmessage = function(event) {
+                if (!event.data) return;
+                if (event.data.type === 'MARK_UPDATE') {
+                    applySyncedMark(event.data);
+                } else if (event.data.type === 'DRAFT_SAVED') {
+                    if (event.data.sourceTab !== CURRENT_TAB_ID) {
+                        showSyncToast(`✓ Draft saved from other window at ${event.data.savedAt} (Total: ${event.data.grandTotal})`);
+                    }
+                }
+            };
+        }
+
+        // Fallback localStorage listener
+        window.addEventListener('storage', function(e) {
+            if (e.key && e.key.startsWith(`devs_sync_${ASSIGNMENT_ID}_`)) {
+                try {
+                    const data = JSON.parse(e.newValue);
+                    applySyncedMark(data);
+                } catch(err) {}
+            } else if (e.key === `devs_draft_saved_${ASSIGNMENT_ID}`) {
+                try {
+                    const data = JSON.parse(e.newValue);
+                    if (data && data.sourceTab !== CURRENT_TAB_ID) {
+                        showSyncToast(`✓ Draft saved from other window at ${data.savedAt} (Total: ${data.grandTotal})`);
+                    }
+                } catch(err) {}
+            }
         });
 
-        btnMarksOnly.addEventListener('click', function() {
-            setActiveButton(btnMarksOnly);
-            pdfPane.classList.add('hidden');
-
-            marksPane.classList.remove('hidden');
-            marksPane.classList.remove('lg:w-5/12');
-            marksPane.classList.add('lg:w-full');
-        });
-
-        // Live totals calculation
-        function recalculateTotals() {
+        // Live totals calculation & Graded Counter
+        function recalculateTotals(shouldBroadcast = false, changedInput = null) {
             let lotSum = 0;
             let motSum = 0;
             let hotSum = 0;
+            let gradedCount = 0;
 
             markInputs.forEach(input => {
                 const raw = input.value.trim();
@@ -517,6 +820,7 @@
                         input.classList.remove('input-error');
                         if (errElem) errElem.classList.add('hidden');
 
+                        gradedCount++;
                         if (cat === 'LOT') lotSum += val;
                         else if (cat === 'MOT') motSum += val;
                         else if (cat === 'HOT') hotSum += val;
@@ -538,20 +842,72 @@
             if (bottomMot) bottomMot.innerText = format(motSum);
             if (bottomHot) bottomHot.innerText = format(hotSum);
             if (bottomGrand) bottomGrand.innerText = format(grand);
+            if (gradedCountElem) gradedCountElem.innerText = gradedCount;
+
+            if (shouldBroadcast && changedInput) {
+                broadcastMarkChange(changedInput.id, changedInput.value.trim());
+            }
 
             return { lotSum, motSum, hotSum, grand };
         }
 
         markInputs.forEach(input => {
-            input.addEventListener('input', recalculateTotals);
+            input.addEventListener('input', function() {
+                recalculateTotals(true, this);
+            });
         });
 
-        recalculateTotals();
+        recalculateTotals(false);
 
-        // Save Draft click
+        // Save Draft with AJAX and inter-tab broadcast notification
         saveDraftBtn.addEventListener('click', function() {
             formAction.value = 'save_draft';
-            form.submit();
+            const originalBtnHtml = saveDraftBtn.innerHTML;
+            saveDraftBtn.disabled = true;
+            saveDraftBtn.innerHTML = '<span class="inline-block animate-spin mr-1">↻</span> Saving...';
+
+            const formData = new FormData(form);
+            fetch(form.action, {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            })
+            .then(res => {
+                if (!res.ok) throw new Error('Network error or server validation issue');
+                return res.json();
+            })
+            .then(data => {
+                saveDraftBtn.disabled = false;
+                saveDraftBtn.innerHTML = '✓ Draft Saved';
+                saveDraftBtn.classList.add('bg-emerald-600', 'text-white', 'border-emerald-600');
+                
+                setTimeout(() => {
+                    saveDraftBtn.innerHTML = originalBtnHtml;
+                    saveDraftBtn.classList.remove('bg-emerald-600', 'text-white', 'border-emerald-600');
+                }, 2200);
+
+                showSyncToast(`✓ Draft saved at ${data.saved_at} (Total: ${data.grand_total})`);
+
+                // Broadcast save event across tabs
+                const draftPayload = {
+                    type: 'DRAFT_SAVED',
+                    assignmentId: ASSIGNMENT_ID,
+                    savedAt: data.saved_at,
+                    grandTotal: data.grand_total,
+                    sourceTab: CURRENT_TAB_ID
+                };
+                if (evalBroadcastChannel) evalBroadcastChannel.postMessage(draftPayload);
+                try {
+                    localStorage.setItem(`devs_draft_saved_${ASSIGNMENT_ID}`, JSON.stringify(draftPayload));
+                } catch(e) {}
+            })
+            .catch(err => {
+                // Fallback to standard form submit
+                console.warn('AJAX draft save error, falling back to full form submit:', err);
+                form.submit();
+            });
         });
 
         // Final Submit click
@@ -590,7 +946,7 @@
                 return;
             }
 
-            const totals = recalculateTotals();
+            const totals = recalculateTotals(false);
             modalLot.innerText = totals.lotSum.toFixed(2);
             modalMot.innerText = totals.motSum.toFixed(2);
             modalHot.innerText = totals.hotSum.toFixed(2);
@@ -615,7 +971,7 @@
         // BOOKLET SWIPER LOGIC (HORIZONTAL CAROUSEL)
         // ==========================================
         let currentBookletPage = 1;
-        const totalBookletPages = 6;
+        const totalBookletPages = {{ total_pages|default:6 }};
         let bookletZoom = 1.0;
         let bookletRotation = 0;
 
@@ -634,6 +990,7 @@
         const btnToggleViewerMode = document.getElementById('btnToggleViewerMode');
         const thumbBtns = document.querySelectorAll('.thumb-btn');
         const zoomWrappers = document.querySelectorAll('.booklet-zoom-wrapper');
+        const jumpPageBtns = document.querySelectorAll('.btn-jump-page');
 
         function updateBookletView() {
             if (swiperTrack) {
@@ -682,6 +1039,22 @@
             btn.addEventListener('click', () => {
                 const target = parseInt(btn.dataset.targetPage, 10);
                 setBookletPage(target);
+            });
+        });
+
+        // Quick Page Jump buttons (from header guide & section headers)
+        jumpPageBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const target = parseInt(btn.dataset.target, 10);
+                if (target) {
+                    setBookletPage(target);
+                    // Ensure swiper container is visible
+                    if (swiperContainer && swiperContainer.classList.contains('hidden')) {
+                        swiperContainer.classList.remove('hidden');
+                        if (nativePdfContainer) nativePdfContainer.classList.add('hidden');
+                        if (btnToggleViewerMode) btnToggleViewerMode.innerHTML = '<span>📄 PDF</span>';
+                    }
+                }
             });
         });
 
@@ -786,11 +1159,11 @@
                 if (isSwiperVisible) {
                     swiperContainer.classList.add('hidden');
                     nativePdfContainer.classList.remove('hidden');
-                    btnToggleViewerMode.innerHTML = '<span>📖 Booklet Swiper</span>';
+                    btnToggleViewerMode.innerHTML = '<span>📖 Swiper</span>';
                 } else {
                     nativePdfContainer.classList.add('hidden');
                     swiperContainer.classList.remove('hidden');
-                    btnToggleViewerMode.innerHTML = '<span>📄 Native PDF</span>';
+                    btnToggleViewerMode.innerHTML = '<span>📄 PDF</span>';
                 }
             });
         }

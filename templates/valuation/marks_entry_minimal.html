@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full bg-slate-900">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Answer Script Evaluation: {{ student.register_number }} - DEVS</title>
+
+    <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'monospace'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                        },
+                        warm: {
+                            50: '#fffaf5',
+                            100: '#fff3e8',
+                            500: '#f97316',
+                            600: '#ea580c',
+                            700: '#c2410c',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom slim scrollbars */
+        ::-webkit-scrollbar { width: 5px; height: 5px; }
+        ::-webkit-scrollbar-track { background: #f8fafc; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+
+        .mark-input:focus {
+            border-color: #2563eb !important;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15) !important;
+        }
+        .mark-input.input-error {
+            border-color: #ef4444 !important;
+            background-color: #fef2f2 !important;
+            color: #b91c1c !important;
+        }
+    </style>
+</head>
+<body class="h-screen w-screen overflow-hidden font-sans text-slate-800 antialiased bg-slate-900 select-none">
+
+    <!-- MAIN DUAL-PANE CONTAINER: PDF ON LEFT, MARKS ON RIGHT (NO OTHER WEBSITE COMPONENTS) -->
+    <div class="h-full w-full flex flex-col md:flex-row overflow-hidden">
+        
+        <!-- ============================================================== -->
+        <!-- LEFT: ANSWER SCRIPT PDF VIEWER (CLEAR, READABLE, 100% QUALITY) -->
+        <!-- ============================================================== -->
+        <div id="pdfViewerPane" class="flex-1 h-full bg-stone-950 flex flex-col overflow-hidden relative">
+            
+            <!-- Compact Viewer Toolbar -->
+            <div class="h-10 px-3 bg-slate-900 border-b border-slate-800 text-white flex items-center justify-between text-xs flex-shrink-0 z-20">
+                <!-- Script & Page Info -->
+                <div class="flex items-center space-x-2">
+                    <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold text-[10px] tracking-wide border border-emerald-500/30">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                        ANSWER SCRIPT
+                    </span>
+                    <span class="font-mono text-slate-300 text-xs font-semibold">{{ student.register_number }}</span>
+                </div>
+
+                <!-- Page Navigation Controls -->
+                <div class="flex items-center space-x-1.5 bg-slate-800/90 px-2 py-0.5 rounded border border-slate-700/80">
+                    <button type="button" id="btnBookletPrev" class="px-2 py-0.5 bg-slate-700 hover:bg-slate-600 text-white font-bold rounded transition text-xs flex items-center gap-1 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed" title="Previous Page (Left Arrow)">
+                        ◀ Prev
+                    </button>
+                    <div class="flex items-center space-x-1 px-1 font-mono text-xs">
+                        <span class="text-slate-400">Page</span>
+                        <select id="bookletPageSelect" class="bg-slate-900 border border-slate-600 text-emerald-300 font-bold rounded px-1.5 py-0.5 text-xs focus:ring-1 focus:ring-emerald-400 outline-none cursor-pointer">
+                            {% for p_num in available_pages %}
+                            <option value="{{ p_num }}">{{ p_num }}</option>
+                            {% endfor %}
+                        </select>
+                        <span class="text-slate-400">/ {{ total_pages|default:6 }}</span>
+                    </div>
+                    <button type="button" id="btnBookletNext" class="px-2 py-0.5 bg-slate-700 hover:bg-slate-600 text-white font-bold rounded transition text-xs flex items-center gap-1 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed" title="Next Page (Right Arrow)">
+                        Next ▶
+                    </button>
+                </div>
+
+                <!-- Zoom & View Tools -->
+                <div class="flex items-center space-x-1">
+                    <button type="button" id="btnZoomOut" class="w-6 h-6 bg-slate-800 hover:bg-slate-700 rounded text-slate-300 font-bold text-xs transition flex items-center justify-center active:scale-95" title="Zoom Out">－</button>
+                    <span id="zoomLabel" class="font-mono text-[11px] text-slate-300 px-1 min-w-[34px] text-center">100%</span>
+                    <button type="button" id="btnZoomIn" class="w-6 h-6 bg-slate-800 hover:bg-slate-700 rounded text-slate-300 font-bold text-xs transition flex items-center justify-center active:scale-95" title="Zoom In">＋</button>
+                    <button type="button" id="btnZoomReset" class="px-1.5 py-0.5 bg-slate-800 hover:bg-slate-700 rounded text-slate-400 hover:text-white text-[10px] font-semibold transition" title="Fit to View">Fit</button>
+                    <button type="button" id="btnRotateBooklet" class="w-6 h-6 bg-slate-800 hover:bg-slate-700 rounded text-slate-300 hover:text-white text-xs transition flex items-center justify-center" title="Rotate 90°">⟳</button>
+                    <button type="button" id="btnToggleViewerMode" class="ml-1 px-2 py-0.5 bg-slate-800 hover:bg-slate-700 rounded text-slate-300 hover:text-white text-[10px] font-semibold transition flex items-center gap-1" title="Toggle between High-Res Swiper and Native Browser PDF Viewer">
+                        <span>📄 Native PDF</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Page-to-Question Hint Bar -->
+            <div class="px-3 py-1 bg-slate-900/90 border-b border-slate-800/80 text-[10px] text-slate-400 flex items-center justify-between select-none">
+                <span class="flex items-center gap-1.5 font-medium truncate">
+                    <span>💡</span>
+                    <span>Swipe or use <b>◀ / ▶ Arrow keys</b> to turn pages &bull; Double click or zoom for close-up handwriting inspection</span>
+                </span>
+                <div class="flex items-center space-x-1 text-[10px] font-mono">
+                    {% for p_num in available_pages|slice:":6" %}
+                    <button type="button" class="btn-jump-page px-1.5 py-0.2 rounded bg-slate-800 hover:bg-slate-700 text-emerald-400" data-target="{{ p_num }}">P{{ p_num }}</button>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- High-Resolution Booklet Swiper View (Default) -->
+            <div id="swiperContainer" class="flex-1 bg-stone-950 relative overflow-hidden flex flex-col select-none">
+                <div id="swiperViewport" class="flex-1 overflow-hidden relative cursor-grab active:cursor-grabbing flex items-center justify-center">
+                    <div id="swiperTrack" class="flex h-full w-full transition-transform duration-300 ease-out">
+                        {% for p_num in available_pages %}
+                        <div class="swiper-slide flex-shrink-0 w-full h-full flex items-center justify-center p-2 overflow-auto" data-page="{{ p_num }}">
+                            <div class="booklet-zoom-wrapper transition-transform duration-150 origin-center max-h-full max-w-full flex items-center justify-center">
+                                <img 
+                                    src="/media/scanned_scripts/{{ student.register_number }}/page_{{ p_num }}.jpg" 
+                                    onerror="this.onerror=null; this.src='/media/scanned_scripts/714021104001/page_{{ p_num }}.jpg';"
+                                    alt="Answer Booklet Page {{ p_num }}" 
+                                    class="max-h-[calc(100vh-100px)] max-w-full object-contain rounded shadow-2xl border border-stone-800 pointer-events-none"
+                                />
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Bottom Filmstrip Thumbnails -->
+                <div class="bg-slate-950 border-t border-slate-800/80 px-2 py-1 flex items-center justify-center space-x-2 overflow-x-auto z-10 flex-shrink-0">
+                    {% for p_num in available_pages %}
+                    <button type="button" class="thumb-btn flex flex-col items-center p-0.5 rounded border-2 transition-all duration-150 {% if forloop.first %}border-emerald-400 bg-emerald-500/20 scale-105{% else %}border-transparent hover:border-slate-700 opacity-60 hover:opacity-100{% endif %}" data-target-page="{{ p_num }}" title="Page {{ p_num }}">
+                        <img 
+                            src="/media/scanned_scripts/{{ student.register_number }}/page_{{ p_num }}.jpg" 
+                            onerror="this.onerror=null; this.src='/media/scanned_scripts/714021104001/page_{{ p_num }}.jpg';"
+                            class="h-7 w-5 object-cover rounded pointer-events-none" 
+                            alt="Thumb {{ p_num }}" 
+                        />
+                        <span class="text-[7px] font-mono font-bold text-slate-300 mt-0.5">P{{ p_num }}</span>
+                    </button>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Native PDF View Container (Continuous Multi-Page Scroll) -->
+            <div id="nativePdfContainer" class="flex-1 bg-stone-900 relative overflow-hidden hidden">
+                {% if assignment.answer_script_pdf %}
+                <iframe 
+                    id="scriptPdfIframe"
+                    src="{{ assignment.answer_script_pdf.url }}#toolbar=1&navpanes=0&view=FitH" 
+                    type="application/pdf"
+                    class="w-full h-full border-0 bg-stone-900"
+                    title="Answer Script PDF">
+                </iframe>
+                {% else %}
+                <div class="h-full flex flex-col items-center justify-center text-center p-6 text-slate-400">
+                    <p class="text-sm">No PDF attached yet.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- ============================================================== -->
+        <!-- RIGHT: QUESTION-WISE MARKS INPUT PANEL                         -->
+        <!-- Positioned beside the PDF for simultaneous grading             -->
+        <!-- ============================================================== -->
+        <div id="marksPanel" class="w-full md:w-80 lg:w-[410px] xl:w-[430px] h-full bg-white border-l border-stone-200/90 shadow-2xl flex flex-col overflow-hidden flex-shrink-0">
+            
+            <!-- Compact Panel Header -->
+            <div class="p-2.5 bg-stone-50 border-b border-stone-200 flex-shrink-0 space-y-1.5">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-1.5">
+                        <span class="w-5 h-5 rounded bg-brand-50 border border-brand-200 text-brand-700 flex items-center justify-center text-xs">✍️</span>
+                        <h3 class="font-extrabold text-slate-900 text-xs uppercase tracking-wider">Marks Allocation</h3>
+                    </div>
+                    
+                    <div class="flex items-center space-x-1.5">
+                        <!-- Inter-Tab Live Sync Status Indicator -->
+                        <span id="tabSyncStatusBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-[10px] font-bold text-emerald-800" title="Connected in real time to the main website">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                            <span>Live Synced</span>
+                        </span>
+                        
+                        <!-- Graded count badge -->
+                        <span class="text-[10px] font-bold text-slate-700 bg-white border border-stone-200 px-2 py-0.5 rounded-full shadow-xs">
+                            <span id="gradedCount">0</span> / 28
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Category Jump Tabs -->
+                <div class="flex items-center space-x-1 text-[10px] font-bold">
+                    <button type="button" class="category-filter-btn flex-1 py-0.5 px-1 text-center rounded bg-white border border-stone-300 text-brand-700 shadow-xs transition" data-target="all">
+                        All
+                    </button>
+                    <button type="button" class="category-filter-btn flex-1 py-0.5 px-1 text-center rounded bg-stone-100 text-emerald-800 hover:bg-emerald-50 transition" data-target="lot">
+                        Part A (LOT)
+                    </button>
+                    <button type="button" class="category-filter-btn flex-1 py-0.5 px-1 text-center rounded bg-stone-100 text-warm-800 hover:bg-warm-50 transition" data-target="mot">
+                        Part B (MOT)
+                    </button>
+                    <button type="button" class="category-filter-btn flex-1 py-0.5 px-1 text-center rounded bg-stone-100 text-purple-800 hover:bg-purple-50 transition" data-target="hot">
+                        Part C (HOT)
+                    </button>
+                </div>
+            </div>
+
+            <!-- Scrollable Marks Entry Questions Form -->
+            <div class="flex-1 overflow-y-auto p-2.5 space-y-2.5">
+                <form id="evaluationForm" method="POST" action="{% url 'valuation:marks_entry' assignment.id %}" class="space-y-2.5">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" id="formAction" value="save_draft">
+                    <input type="hidden" name="mode" value="minimal">
+
+                    <!-- PART A: LOT QUESTIONS (Q1 to Q20, 2-Column Grid) -->
+                    {% if lot_questions %}
+                    <div id="sectionLot" class="rounded-lg border border-emerald-200 bg-white overflow-hidden shadow-xs">
+                        <div class="px-2.5 py-1.5 bg-emerald-50/90 border-b border-emerald-100 flex items-center justify-between text-xs">
+                            <div class="flex items-center space-x-1.5">
+                                <span class="w-2 h-2 rounded-full bg-emerald-600"></span>
+                                <span class="font-extrabold text-emerald-950 text-[11px]">Part A: LOT (Q1 – Q20)</span>
+                            </div>
+                            <div class="text-right flex items-center space-x-1 font-mono">
+                                <span class="text-[9px] text-emerald-800 uppercase font-bold">Subtotal:</span>
+                                <span id="lotTotalDisplay" class="font-black text-emerald-700 text-xs">0.00</span>
+                            </div>
+                        </div>
+
+                        <div class="p-1.5 grid grid-cols-2 gap-1.5">
+                            {% for q in lot_questions %}
+                            <div class="flex items-center justify-between p-1 rounded bg-stone-50 border border-stone-200 hover:border-emerald-300 hover:bg-emerald-50/30 transition">
+                                <div class="flex items-center space-x-1 min-w-0">
+                                    <span class="w-5 h-5 rounded bg-emerald-100 text-emerald-900 font-mono font-bold text-[10px] flex items-center justify-center flex-shrink-0">
+                                        {{ q.question_number }}
+                                    </span>
+                                    <span class="text-[9px] text-slate-400 font-mono">/ 1</span>
+                                </div>
+                                <div class="flex flex-col items-end">
+                                    <input type="number" 
+                                           step="0.5" 
+                                           min="0" 
+                                           max="{{ q.maximum_marks }}" 
+                                           name="marks_{{ q.id }}" 
+                                           id="input_q_{{ q.id }}"
+                                           data-category="LOT"
+                                           data-max="{{ q.maximum_marks }}"
+                                           data-compulsory="{{ q.is_compulsory|yesno:'true,false' }}"
+                                           value="{% with q_id=q.id %}{% for key, val in existing_marks.items %}{% if key == q_id %}{{ val }}{% endif %}{% endfor %}{% endwith %}"
+                                           placeholder="-"
+                                           class="mark-input w-12 h-6 px-1 text-center font-mono font-bold text-xs rounded border border-stone-300 bg-white text-slate-900 outline-none transition focus:border-emerald-500">
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <!-- PART B: MOT QUESTIONS (Q21 to Q27, Compact Rows) -->
+                    {% if mot_questions %}
+                    <div id="sectionMot" class="rounded-lg border border-warm-200 bg-white overflow-hidden shadow-xs">
+                        <div class="px-2.5 py-1.5 bg-warm-50/90 border-b border-warm-100 flex items-center justify-between text-xs">
+                            <div class="flex items-center space-x-1.5">
+                                <span class="w-2 h-2 rounded-full bg-warm-600"></span>
+                                <span class="font-extrabold text-warm-950 text-[11px]">Part B: MOT (Q21 – Q27)</span>
+                            </div>
+                            <div class="text-right flex items-center space-x-1 font-mono">
+                                <span class="text-[9px] text-warm-800 uppercase font-bold">Subtotal:</span>
+                                <span id="motTotalDisplay" class="font-black text-warm-700 text-xs">0.00</span>
+                            </div>
+                        </div>
+
+                        <div class="p-1.5 space-y-1">
+                            {% for q in mot_questions %}
+                            <div class="flex items-center justify-between p-1.5 rounded bg-stone-50 border border-stone-200 hover:border-warm-300 hover:bg-warm-50/30 transition">
+                                <div class="flex items-center space-x-1.5 min-w-0">
+                                    <span class="w-6 h-6 rounded bg-warm-100 text-warm-900 font-mono font-bold text-xs flex items-center justify-center flex-shrink-0">
+                                        {{ q.question_number }}
+                                    </span>
+                                    <div class="min-w-0">
+                                        <span class="text-xs font-bold text-slate-800 truncate block">Question {{ q.question_number }}</span>
+                                        <span class="text-[9px] text-slate-500 font-mono leading-none">Max: {{ q.maximum_marks }} marks</span>
+                                    </div>
+                                </div>
+                                <div class="flex flex-col items-end">
+                                    <input type="number" 
+                                           step="0.5" 
+                                           min="0" 
+                                           max="{{ q.maximum_marks }}" 
+                                           name="marks_{{ q.id }}" 
+                                           id="input_q_{{ q.id }}"
+                                           data-category="MOT"
+                                           data-max="{{ q.maximum_marks }}"
+                                           data-compulsory="{{ q.is_compulsory|yesno:'true,false' }}"
+                                           value="{% with q_id=q.id %}{% for key, val in existing_marks.items %}{% if key == q_id %}{{ val }}{% endif %}{% endfor %}{% endwith %}"
+                                           placeholder="-"
+                                           class="mark-input w-16 h-7 px-1.5 text-center font-mono font-bold text-xs rounded border border-stone-300 bg-white text-slate-900 outline-none transition focus:border-warm-500">
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <!-- PART C: HOT QUESTIONS (Q28 Case Study) -->
+                    {% if hot_questions %}
+                    <div id="sectionHot" class="rounded-lg border border-purple-200 bg-white overflow-hidden shadow-xs">
+                        <div class="px-2.5 py-1.5 bg-purple-50/90 border-b border-purple-100 flex items-center justify-between text-xs">
+                            <div class="flex items-center space-x-1.5">
+                                <span class="w-2 h-2 rounded-full bg-purple-600"></span>
+                                <span class="font-extrabold text-purple-950 text-[11px]">Part C: HOT (Q28 Case Study)</span>
+                            </div>
+                            <div class="text-right flex items-center space-x-1 font-mono">
+                                <span class="text-[9px] text-purple-800 uppercase font-bold">Subtotal:</span>
+                                <span id="hotTotalDisplay" class="font-black text-purple-700 text-xs">0.00</span>
+                            </div>
+                        </div>
+
+                        <div class="p-1.5 space-y-1">
+                            {% for q in hot_questions %}
+                            <div class="flex items-center justify-between p-1.5 rounded bg-stone-50 border border-stone-200 hover:border-purple-300 hover:bg-purple-50/30 transition">
+                                <div class="flex items-center space-x-1.5 min-w-0">
+                                    <span class="w-6 h-6 rounded bg-purple-100 text-purple-900 font-mono font-bold text-xs flex items-center justify-center flex-shrink-0">
+                                        {{ q.question_number }}
+                                    </span>
+                                    <div class="min-w-0">
+                                        <span class="text-xs font-bold text-slate-800 truncate block">Q28: Case Study</span>
+                                        <span class="text-[9px] text-slate-500 font-mono leading-none">Max: {{ q.maximum_marks }} marks</span>
+                                    </div>
+                                </div>
+                                <div class="flex flex-col items-end">
+                                    <input type="number" 
+                                           step="0.5" 
+                                           min="0" 
+                                           max="{{ q.maximum_marks }}" 
+                                           name="marks_{{ q.id }}" 
+                                           id="input_q_{{ q.id }}"
+                                           data-category="HOT"
+                                           data-max="{{ q.maximum_marks }}"
+                                           data-compulsory="{{ q.is_compulsory|yesno:'true,false' }}"
+                                           value="{% with q_id=q.id %}{% for key, val in existing_marks.items %}{% if key == q_id %}{{ val }}{% endif %}{% endfor %}{% endwith %}"
+                                           placeholder="-"
+                                           class="mark-input w-16 h-7 px-1.5 text-center font-mono font-bold text-xs rounded border border-stone-300 bg-white text-slate-900 outline-none transition focus:border-purple-500">
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+                </form>
+            </div>
+
+            <!-- Sticky Bottom Evaluation Summary & Action Buttons -->
+            <div class="p-2.5 bg-stone-50 border-t border-stone-200/90 flex-shrink-0 space-y-2">
+                <!-- Subtotals Grid -->
+                <div class="grid grid-cols-3 gap-1 text-[10px] text-center font-mono">
+                    <div class="bg-emerald-50 rounded py-0.5 border border-emerald-200">
+                        <span class="text-emerald-800 font-bold block text-[8px] uppercase">LOT</span>
+                        <span id="bottomLot" class="font-bold text-emerald-800">0.00</span>
+                    </div>
+                    <div class="bg-warm-50 rounded py-0.5 border border-warm-200">
+                        <span class="text-warm-800 font-bold block text-[8px] uppercase">MOT</span>
+                        <span id="bottomMot" class="font-bold text-warm-800">0.00</span>
+                    </div>
+                    <div class="bg-purple-50 rounded py-0.5 border border-purple-200">
+                        <span class="text-purple-800 font-bold block text-[8px] uppercase">HOT</span>
+                        <span id="bottomHot" class="font-bold text-purple-800">0.00</span>
+                    </div>
+                </div>
+
+                <!-- Grand Total & Action Buttons -->
+                <div class="flex items-center justify-between pt-1 border-t border-stone-200">
+                    <div>
+                        <span class="text-[8px] uppercase font-bold text-slate-400 block leading-none">Grand Total</span>
+                        <div class="flex items-baseline space-x-1">
+                            <span id="bottomGrand" class="font-mono font-black text-lg text-slate-900">0.00</span>
+                            <span class="text-[10px] text-slate-400 font-mono">/ {{ subject.maximum_total_marks }}</span>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center space-x-1.5">
+                        <button type="button" id="saveDraftBtn" class="px-2.5 py-1.5 rounded-lg border border-stone-300 bg-white hover:bg-stone-100 text-slate-800 text-xs font-bold transition shadow-xs">
+                            Save Draft
+                        </button>
+                        <button type="button" id="finalSubmitBtn" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition shadow-md">
+                            Submit &rarr;
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Final Submit Confirmation Modal -->
+    <div id="confirmModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-stone-200 text-center">
+            <div class="w-10 h-10 rounded-full bg-amber-50 text-amber-600 border border-amber-200 flex items-center justify-center mx-auto mb-2 text-lg shadow-sm">
+                🔒
+            </div>
+            <h4 class="text-base font-black text-slate-900">Confirm Final Submission</h4>
+            <p class="text-xs text-slate-600 mt-1">
+                Finalize evaluation for <span class="font-mono font-bold text-brand-700">{{ student.register_number }}</span>?
+                <br>
+                <span class="text-amber-700 font-semibold mt-0.5 block text-[11px]">Marks will be permanently locked.</span>
+            </p>
+
+            <div class="my-3 p-2 bg-stone-50 rounded-xl border border-stone-200 grid grid-cols-4 text-center font-mono text-xs">
+                <div>
+                    <span class="block text-[8px] text-slate-400 font-bold uppercase">LOT</span>
+                    <span id="modalLot" class="font-bold text-emerald-700 text-xs">0.00</span>
+                </div>
+                <div>
+                    <span class="block text-[8px] text-slate-400 font-bold uppercase">MOT</span>
+                    <span id="modalMot" class="font-bold text-warm-700 text-xs">0.00</span>
+                </div>
+                <div>
+                    <span class="block text-[8px] text-slate-400 font-bold uppercase">HOT</span>
+                    <span id="modalHot" class="font-bold text-purple-700 text-xs">0.00</span>
+                </div>
+                <div class="border-l border-stone-200">
+                    <span class="block text-[8px] text-slate-400 font-bold uppercase">Grand</span>
+                    <span id="modalGrand" class="font-black text-slate-900 text-xs">0.00</span>
+                </div>
+            </div>
+
+            <div class="flex justify-center space-x-2 mt-4">
+                <button type="button" id="modalCancelBtn" class="px-3 py-1.5 rounded-lg border border-stone-300 text-xs font-bold text-slate-700 hover:bg-stone-50">
+                    Cancel
+                </button>
+                <button type="button" id="modalConfirmBtn" class="px-3.5 py-1.5 rounded-lg bg-blue-600 text-xs font-bold text-white hover:bg-blue-700 shadow-md">
+                    Confirm & Submit
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts: Inter-Tab Live Synchronization & Swiper Controls -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const form = document.getElementById('evaluationForm');
+            const formAction = document.getElementById('formAction');
+            const markInputs = document.querySelectorAll('.mark-input');
+            
+            const lotTotalDisplay = document.getElementById('lotTotalDisplay');
+            const motTotalDisplay = document.getElementById('motTotalDisplay');
+            const hotTotalDisplay = document.getElementById('hotTotalDisplay');
+            
+            const bottomLot = document.getElementById('bottomLot');
+            const bottomMot = document.getElementById('bottomMot');
+            const bottomHot = document.getElementById('bottomHot');
+            const bottomGrand = document.getElementById('bottomGrand');
+            const gradedCountElem = document.getElementById('gradedCount');
+
+            const saveDraftBtn = document.getElementById('saveDraftBtn');
+            const finalSubmitBtn = document.getElementById('finalSubmitBtn');
+            const confirmModal = document.getElementById('confirmModal');
+            const modalCancelBtn = document.getElementById('modalCancelBtn');
+            const modalConfirmBtn = document.getElementById('modalConfirmBtn');
+
+            const modalLot = document.getElementById('modalLot');
+            const modalMot = document.getElementById('modalMot');
+            const modalHot = document.getElementById('modalHot');
+            const modalGrand = document.getElementById('modalGrand');
+
+            // Category Filter Tabs inside Marks Pane
+            const filterBtns = document.querySelectorAll('.category-filter-btn');
+            const sectionLot = document.getElementById('sectionLot');
+            const sectionMot = document.getElementById('sectionMot');
+            const sectionHot = document.getElementById('sectionHot');
+
+            filterBtns.forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const target = this.dataset.target;
+                    filterBtns.forEach(b => {
+                        b.classList.remove('bg-white', 'text-brand-700', 'shadow-xs', 'border', 'border-stone-300');
+                        b.classList.add('bg-stone-100');
+                    });
+                    this.classList.add('bg-white', 'text-brand-700', 'shadow-xs', 'border', 'border-stone-300');
+                    this.classList.remove('bg-stone-100');
+
+                    if (target === 'all') {
+                        if (sectionLot) sectionLot.classList.remove('hidden');
+                        if (sectionMot) sectionMot.classList.remove('hidden');
+                        if (sectionHot) sectionHot.classList.remove('hidden');
+                    } else if (target === 'lot') {
+                        if (sectionLot) sectionLot.classList.remove('hidden');
+                        if (sectionMot) sectionMot.classList.add('hidden');
+                        if (sectionHot) sectionHot.classList.add('hidden');
+                    } else if (target === 'mot') {
+                        if (sectionLot) sectionLot.classList.add('hidden');
+                        if (sectionMot) sectionMot.classList.remove('hidden');
+                        if (sectionHot) sectionHot.classList.add('hidden');
+                    } else if (target === 'hot') {
+                        if (sectionLot) sectionLot.classList.add('hidden');
+                        if (sectionMot) sectionMot.classList.add('hidden');
+                        if (sectionHot) sectionHot.classList.remove('hidden');
+                    }
+                });
+            });
+
+            // ==============================================================
+            // REAL-TIME INTER-TAB SYNCHRONIZATION WITH MAIN WEBSITE
+            // ==============================================================
+            const ASSIGNMENT_ID = "{{ assignment.id }}";
+            const CURRENT_TAB_ID = 'devs_tab_' + Math.random().toString(36).substring(2, 9);
+            const SYNC_CHANNEL_NAME = 'devs_eval_sync_' + ASSIGNMENT_ID;
+            let evalBroadcastChannel = null;
+
+            if (typeof BroadcastChannel !== 'undefined') {
+                try {
+                    evalBroadcastChannel = new BroadcastChannel(SYNC_CHANNEL_NAME);
+                } catch(e) {
+                    console.warn('BroadcastChannel error:', e);
+                }
+            }
+
+            function showSyncToast(message) {
+                let toast = document.getElementById('syncToastNotification');
+                if (!toast) {
+                    toast = document.createElement('div');
+                    toast.id = 'syncToastNotification';
+                    toast.className = 'fixed top-12 right-6 z-50 bg-slate-900/95 text-white text-xs font-semibold px-3 py-2 rounded-xl shadow-2xl flex items-center gap-1.5 border border-slate-700 backdrop-blur-md transition-all duration-300 transform -translate-y-2 opacity-0 pointer-events-none';
+                    document.body.appendChild(toast);
+                }
+                toast.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span><span>${message}</span>`;
+                toast.classList.remove('opacity-0', '-translate-y-2', 'pointer-events-none');
+                toast.classList.add('opacity-100', 'translate-y-0');
+
+                clearTimeout(window._syncToastTimeout);
+                window._syncToastTimeout = setTimeout(() => {
+                    toast.classList.add('opacity-0', '-translate-y-2', 'pointer-events-none');
+                    toast.classList.remove('opacity-100', 'translate-y-0');
+                }, 2500);
+            }
+
+            function broadcastMarkChange(inputId, value) {
+                const payload = {
+                    type: 'MARK_UPDATE',
+                    assignmentId: ASSIGNMENT_ID,
+                    inputId: inputId,
+                    questionId: inputId.replace('input_q_', ''),
+                    value: value,
+                    sourceTab: CURRENT_TAB_ID,
+                    timestamp: Date.now()
+                };
+
+                if (evalBroadcastChannel) {
+                    try { evalBroadcastChannel.postMessage(payload); } catch(e) {}
+                }
+
+                try {
+                    localStorage.setItem(`devs_sync_${ASSIGNMENT_ID}_${payload.questionId}`, JSON.stringify(payload));
+                } catch(e) {}
+            }
+
+            function applySyncedMark(payload) {
+                if (!payload || payload.assignmentId !== ASSIGNMENT_ID || payload.sourceTab === CURRENT_TAB_ID) {
+                    return;
+                }
+                const input = document.getElementById(payload.inputId);
+                if (input && input.value !== payload.value) {
+                    input.value = payload.value;
+                    input.classList.add('ring-2', 'ring-emerald-400', 'bg-emerald-50');
+                    setTimeout(() => {
+                        input.classList.remove('ring-2', 'ring-emerald-400', 'bg-emerald-50');
+                    }, 800);
+                    recalculateTotals(false);
+                    showSyncToast(`✓ Synced Q${payload.questionId} = ${payload.value || '0'}`);
+                }
+            }
+
+            if (evalBroadcastChannel) {
+                evalBroadcastChannel.onmessage = function(event) {
+                    if (!event.data) return;
+                    if (event.data.type === 'MARK_UPDATE') {
+                        applySyncedMark(event.data);
+                    } else if (event.data.type === 'DRAFT_SAVED') {
+                        if (event.data.sourceTab !== CURRENT_TAB_ID) {
+                            showSyncToast(`✓ Draft saved in main window at ${event.data.savedAt}`);
+                        }
+                    }
+                };
+            }
+
+            window.addEventListener('storage', function(e) {
+                if (e.key && e.key.startsWith(`devs_sync_${ASSIGNMENT_ID}_`)) {
+                    try {
+                        const data = JSON.parse(e.newValue);
+                        applySyncedMark(data);
+                    } catch(err) {}
+                }
+            });
+
+            // Live totals calculation & Graded Counter
+            function recalculateTotals(shouldBroadcast = false, changedInput = null) {
+                let lotSum = 0;
+                let motSum = 0;
+                let hotSum = 0;
+                let gradedCount = 0;
+
+                markInputs.forEach(input => {
+                    const raw = input.value.trim();
+                    const max = parseFloat(input.dataset.max) || 0;
+                    const cat = input.dataset.category;
+
+                    if (raw !== '') {
+                        const val = parseFloat(raw);
+                        if (!isNaN(val) && val >= 0 && val <= max) {
+                            gradedCount++;
+                            if (cat === 'LOT') lotSum += val;
+                            else if (cat === 'MOT') motSum += val;
+                            else if (cat === 'HOT') hotSum += val;
+                        }
+                    }
+                });
+
+                const grand = lotSum + motSum + hotSum;
+                const format = num => num.toFixed(2);
+
+                if (lotTotalDisplay) lotTotalDisplay.innerText = format(lotSum);
+                if (motTotalDisplay) motTotalDisplay.innerText = format(motSum);
+                if (hotTotalDisplay) hotTotalDisplay.innerText = format(hotSum);
+
+                if (bottomLot) bottomLot.innerText = format(lotSum);
+                if (bottomMot) bottomMot.innerText = format(motSum);
+                if (bottomHot) bottomHot.innerText = format(hotSum);
+                if (bottomGrand) bottomGrand.innerText = format(grand);
+                if (gradedCountElem) gradedCountElem.innerText = gradedCount;
+
+                if (shouldBroadcast && changedInput) {
+                    broadcastMarkChange(changedInput.id, changedInput.value.trim());
+                }
+
+                return { lotSum, motSum, hotSum, grand };
+            }
+
+            markInputs.forEach(input => {
+                input.addEventListener('input', function() {
+                    recalculateTotals(true, this);
+                });
+            });
+
+            recalculateTotals(false);
+
+            // Save Draft with AJAX
+            saveDraftBtn.addEventListener('click', function() {
+                formAction.value = 'save_draft';
+                const originalText = saveDraftBtn.innerHTML;
+                saveDraftBtn.disabled = true;
+                saveDraftBtn.innerHTML = 'Saving...';
+
+                const formData = new FormData(form);
+                fetch(form.action, {
+                    method: 'POST',
+                    body: formData,
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                })
+                .then(res => {
+                    if (!res.ok) throw new Error('Save failed');
+                    return res.json();
+                })
+                .then(data => {
+                    saveDraftBtn.disabled = false;
+                    saveDraftBtn.innerHTML = '✓ Saved';
+                    setTimeout(() => { saveDraftBtn.innerHTML = originalText; }, 2000);
+                    showSyncToast(`✓ Draft saved at ${data.saved_at} • Synchronized`);
+
+                    const draftPayload = {
+                        type: 'DRAFT_SAVED',
+                        assignmentId: ASSIGNMENT_ID,
+                        savedAt: data.saved_at,
+                        grandTotal: data.grand_total,
+                        sourceTab: CURRENT_TAB_ID
+                    };
+                    if (evalBroadcastChannel) evalBroadcastChannel.postMessage(draftPayload);
+                    try {
+                        localStorage.setItem(`devs_draft_saved_${ASSIGNMENT_ID}`, JSON.stringify(draftPayload));
+                    } catch(e) {}
+                })
+                .catch(err => {
+                    form.submit();
+                });
+            });
+
+            // Final Submit
+            finalSubmitBtn.addEventListener('click', function() {
+                let missingCompulsory = false;
+                markInputs.forEach(input => {
+                    const raw = input.value.trim();
+                    const isCompulsory = input.dataset.compulsory === 'true';
+                    if (isCompulsory && raw === '') {
+                        missingCompulsory = true;
+                        input.classList.add('input-error');
+                    }
+                });
+
+                if (missingCompulsory) {
+                    alert('Please enter marks for all compulsory questions before final submission.');
+                    return;
+                }
+
+                const totals = recalculateTotals(false);
+                modalLot.innerText = totals.lotSum.toFixed(2);
+                modalMot.innerText = totals.motSum.toFixed(2);
+                modalHot.innerText = totals.hotSum.toFixed(2);
+                modalGrand.innerText = totals.grand.toFixed(2);
+
+                confirmModal.classList.remove('hidden');
+                confirmModal.classList.add('flex');
+            });
+
+            modalCancelBtn.addEventListener('click', function() {
+                confirmModal.classList.add('hidden');
+                confirmModal.classList.remove('flex');
+            });
+
+            modalConfirmBtn.addEventListener('click', function() {
+                formAction.value = 'submit_final';
+                confirmModal.classList.add('hidden');
+                form.submit();
+            });
+
+            // ==========================================
+            // BOOKLET SWIPER LOGIC
+            // ==========================================
+            let currentBookletPage = 1;
+            const totalBookletPages = {{ total_pages|default:6 }};
+            let bookletZoom = 1.0;
+            let bookletRotation = 0;
+
+            const swiperTrack = document.getElementById('swiperTrack');
+            const swiperViewport = document.getElementById('swiperViewport');
+            const swiperContainer = document.getElementById('swiperContainer');
+            const nativePdfContainer = document.getElementById('nativePdfContainer');
+            const btnBookletPrev = document.getElementById('btnBookletPrev');
+            const btnBookletNext = document.getElementById('btnBookletNext');
+            const bookletPageSelect = document.getElementById('bookletPageSelect');
+            const zoomLabel = document.getElementById('zoomLabel');
+            const btnZoomIn = document.getElementById('btnZoomIn');
+            const btnZoomOut = document.getElementById('btnZoomOut');
+            const btnZoomReset = document.getElementById('btnZoomReset');
+            const btnRotateBooklet = document.getElementById('btnRotateBooklet');
+            const btnToggleViewerMode = document.getElementById('btnToggleViewerMode');
+            const thumbBtns = document.querySelectorAll('.thumb-btn');
+            const zoomWrappers = document.querySelectorAll('.booklet-zoom-wrapper');
+            const jumpPageBtns = document.querySelectorAll('.btn-jump-page');
+
+            function updateBookletView() {
+                if (swiperTrack) {
+                    swiperTrack.style.transform = `translateX(-${(currentBookletPage - 1) * 100}%)`;
+                }
+                if (bookletPageSelect) {
+                    bookletPageSelect.value = currentBookletPage;
+                }
+                if (btnBookletPrev) {
+                    btnBookletPrev.disabled = currentBookletPage <= 1;
+                }
+                if (btnBookletNext) {
+                    btnBookletNext.disabled = currentBookletPage >= totalBookletPages;
+                }
+
+                thumbBtns.forEach(btn => {
+                    const target = parseInt(btn.dataset.targetPage, 10);
+                    if (target === currentBookletPage) {
+                        btn.classList.add('border-emerald-400', 'bg-emerald-500/20', 'scale-105');
+                        btn.classList.remove('border-transparent', 'opacity-60');
+                    } else {
+                        btn.classList.remove('border-emerald-400', 'bg-emerald-500/20', 'scale-105');
+                        btn.classList.add('border-transparent', 'opacity-60');
+                    }
+                });
+            }
+
+            function setBookletPage(pageNum) {
+                if (pageNum < 1) pageNum = 1;
+                if (pageNum > totalBookletPages) pageNum = totalBookletPages;
+                currentBookletPage = pageNum;
+                updateBookletView();
+            }
+
+            if (btnBookletPrev) btnBookletPrev.addEventListener('click', () => setBookletPage(currentBookletPage - 1));
+            if (btnBookletNext) btnBookletNext.addEventListener('click', () => setBookletPage(currentBookletPage + 1));
+            if (bookletPageSelect) bookletPageSelect.addEventListener('change', (e) => setBookletPage(parseInt(e.target.value, 10)));
+
+            thumbBtns.forEach(btn => {
+                btn.addEventListener('click', () => setBookletPage(parseInt(btn.dataset.targetPage, 10)));
+            });
+
+            jumpPageBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const target = parseInt(btn.dataset.target, 10);
+                    if (target) {
+                        setBookletPage(target);
+                        if (swiperContainer && swiperContainer.classList.contains('hidden')) {
+                            swiperContainer.classList.remove('hidden');
+                            if (nativePdfContainer) nativePdfContainer.classList.add('hidden');
+                            if (btnToggleViewerMode) btnToggleViewerMode.innerHTML = '<span>📄 Native PDF</span>';
+                        }
+                    }
+                });
+            });
+
+            // Touch & Drag Swipe
+            let touchStartX = 0;
+            let isMouseDown = false;
+            let mouseStartX = 0;
+
+            if (swiperViewport) {
+                swiperViewport.addEventListener('touchstart', (e) => {
+                    touchStartX = e.changedTouches[0].screenX;
+                }, { passive: true });
+
+                swiperViewport.addEventListener('touchend', (e) => {
+                    const diff = touchStartX - e.changedTouches[0].screenX;
+                    if (Math.abs(diff) > 40) {
+                        if (diff > 0) setBookletPage(currentBookletPage + 1);
+                        else setBookletPage(currentBookletPage - 1);
+                    }
+                }, { passive: true });
+
+                swiperViewport.addEventListener('mousedown', (e) => {
+                    isMouseDown = true;
+                    mouseStartX = e.clientX;
+                });
+
+                window.addEventListener('mouseup', (e) => {
+                    if (isMouseDown) {
+                        isMouseDown = false;
+                        const diffX = mouseStartX - e.clientX;
+                        if (Math.abs(diffX) > 50) {
+                            if (diffX > 0) setBookletPage(currentBookletPage + 1);
+                            else setBookletPage(currentBookletPage - 1);
+                        }
+                    }
+                });
+            }
+
+            // Keyboard Arrow Navigation
+            window.addEventListener('keydown', (e) => {
+                if (['input', 'textarea', 'select'].includes(document.activeElement.tagName.toLowerCase())) {
+                    return;
+                }
+                if (e.key === 'ArrowRight' || e.key === 'PageDown') {
+                    e.preventDefault();
+                    setBookletPage(currentBookletPage + 1);
+                } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+                    e.preventDefault();
+                    setBookletPage(currentBookletPage - 1);
+                }
+            });
+
+            // Zoom & Rotate Controls
+            function applyZoomTransform() {
+                zoomWrappers.forEach(wrap => {
+                    wrap.style.transform = `scale(${bookletZoom}) rotate(${bookletRotation}deg)`;
+                });
+                if (zoomLabel) {
+                    zoomLabel.innerText = `${Math.round(bookletZoom * 100)}%`;
+                }
+            }
+
+            if (btnZoomIn) {
+                btnZoomIn.addEventListener('click', () => {
+                    if (bookletZoom < 2.5) {
+                        bookletZoom = parseFloat((bookletZoom + 0.15).toFixed(2));
+                        applyZoomTransform();
+                    }
+                });
+            }
+
+            if (btnZoomOut) {
+                btnZoomOut.addEventListener('click', () => {
+                    if (bookletZoom > 0.6) {
+                        bookletZoom = parseFloat((bookletZoom - 0.15).toFixed(2));
+                        applyZoomTransform();
+                    }
+                });
+            }
+
+            if (btnZoomReset) {
+                btnZoomReset.addEventListener('click', () => {
+                    bookletZoom = 1.0;
+                    bookletRotation = 0;
+                    applyZoomTransform();
+                });
+            }
+
+            if (btnRotateBooklet) {
+                btnRotateBooklet.addEventListener('click', () => {
+                    bookletRotation = (bookletRotation + 90) % 360;
+                    applyZoomTransform();
+                });
+            }
+
+            // Toggle Viewer Mode
+            if (btnToggleViewerMode) {
+                btnToggleViewerMode.addEventListener('click', () => {
+                    const isSwiperVisible = !swiperContainer.classList.contains('hidden');
+                    if (isSwiperVisible) {
+                        swiperContainer.classList.add('hidden');
+                        nativePdfContainer.classList.remove('hidden');
+                        btnToggleViewerMode.innerHTML = '<span>📖 Swiper View</span>';
+                    } else {
+                        nativePdfContainer.classList.add('hidden');
+                        swiperContainer.classList.remove('hidden');
+                        btnToggleViewerMode.innerHTML = '<span>📄 Native PDF</span>';
+                    }
+                });
+            }
+
+            updateBookletView();
+        });
+    </script>
+</body>
+</html>

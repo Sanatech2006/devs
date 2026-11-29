@@ -29,6 +29,7 @@ class Question(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
+        db_table = 'question'
         ordering = ['display_order', 'id']
         constraints = [
             models.UniqueConstraint(
@@ -92,6 +93,7 @@ class ScriptAssignment(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
+        db_table = 'script_assignment'
         ordering = ['-created_at']
         constraints = [
             models.UniqueConstraint(
@@ -130,6 +132,7 @@ class StudentMark(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
+        db_table = 'student_mark'
         ordering = ['question__display_order', 'question__id']
         constraints = [
             models.UniqueConstraint(
@@ -176,6 +179,7 @@ class EvaluationSummary(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
+        db_table = 'evaluation_summary'
         verbose_name = 'Evaluation Summary'
         verbose_name_plural = 'Evaluation Summaries'
 
@@ -206,6 +210,7 @@ class EvaluationAuditLog(models.Model):
     timestamp = models.DateTimeField(auto_now_add=True)
 
     class Meta:
+        db_table = 'audit_log'
         ordering = ['-timestamp']
         verbose_name = 'Evaluation Audit Log'
         verbose_name_plural = 'Evaluation Audit Logs'

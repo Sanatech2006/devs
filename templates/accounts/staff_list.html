@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 
-{% block title %}Staff Management - DEVS | Cambridge Education{% endblock %}
-{% block page_title %}Examiners & Faculty Management{% endblock %}
+{% block title %}Staff Management - DEVS{% endblock %}
+{% block page_title %}Staff & Examiners{% endblock %}
 
 {% block content %}
 <div class="space-y-7">
@@ -35,10 +35,16 @@
             {% endif %}
         </form>
 
-        <a href="{% url 'accounts:staff_create' %}" class="btn-pill-primary text-xs font-bold py-2.5 px-5 shadow-glow-brand flex items-center gap-1.5 flex-shrink-0">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-            <span>Add New Faculty</span>
-        </a>
+        <div class="flex items-center gap-2.5 flex-shrink-0">
+            <a href="{% url 'accounts:staff_bulk_upload' %}" class="btn-pill-secondary text-xs font-bold py-2.5 px-4 flex items-center gap-1.5 border-brand-200 text-brand-700 bg-brand-50 hover:bg-brand-100 transition shadow-xs">
+                <svg class="w-4 h-4 text-brand-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
+                <span>Bulk Upload Staff (Excel)</span>
+            </a>
+            <a href="{% url 'accounts:staff_create' %}" class="btn-pill-primary text-xs font-bold py-2.5 px-5 shadow-glow-brand flex items-center gap-1.5">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                <span>Add New Faculty</span>
+            </a>
+        </div>
     </div>
 
     <!-- STAFF TABLE -->
@@ -52,7 +58,7 @@
                         <th class="py-4 px-5">Department & Designation</th>
                         <th class="py-4 px-5">Username & Email</th>
                         <th class="py-4 px-5">Account Status</th>
-                        <th class="py-4 px-5 text-right">Actions</th>
+                        <th class="py-4 px-5 text-right col-actions w-60">Actions</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-stone-100 text-xs">
@@ -87,16 +93,18 @@
                             </span>
                             {% endif %}
                         </td>
-                        <td class="py-3.5 px-5 text-right space-x-2">
-                            <a href="{% url 'accounts:staff_toggle_status' profile.pk %}" class="btn-pill-secondary text-xs py-1 px-3">
-                                {% if profile.user.is_active %}Deactivate{% else %}Activate{% endif %}
-                            </a>
-                            <a href="{% url 'accounts:staff_edit' profile.pk %}" class="btn-pill-secondary text-xs py-1 px-3 font-semibold">
-                                Edit
-                            </a>
-                            <a href="{% url 'accounts:staff_delete' profile.pk %}" class="btn-pill-secondary text-xs py-1 px-3 text-rose-600 hover:bg-rose-50 border-rose-200">
-                                Delete
-                            </a>
+                        <td class="py-3.5 px-5 col-actions">
+                            <div class="table-actions">
+                                <a href="{% url 'accounts:staff_toggle_status' profile.pk %}" class="btn-action {% if profile.user.is_active %}btn-action-warning{% else %}btn-action-success{% endif %}" title="Toggle active status">
+                                    {% if profile.user.is_active %}Deactivate{% else %}Activate{% endif %}
+                                </a>
+                                <a href="{% url 'accounts:staff_edit' profile.pk %}" class="btn-action btn-action-secondary" title="Edit faculty member">
+                                    Edit
+                                </a>
+                                <a href="{% url 'accounts:staff_delete' profile.pk %}" class="btn-action btn-action-danger" title="Delete faculty member">
+                                    Delete
+                                </a>
+                            </div>
                         </td>
                     </tr>
                     {% empty %}

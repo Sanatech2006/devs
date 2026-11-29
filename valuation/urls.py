@@ -6,6 +6,9 @@ app_name = 'valuation'
 urlpatterns = [
     # Question Pattern Hub & Management
     path('questions/', views.question_hub, name='question_hub'),
+    path('questions/template/', views.question_download_template, name='question_download_template'),
+    path('questions/upload/', views.question_bulk_upload, name='question_bulk_upload'),
+    path('questions/bulk-confirm/', views.question_bulk_confirm, name='question_bulk_confirm'),
     path('questions/subject/<int:subject_id>/', views.question_subject_manage, name='question_subject_manage'),
     path('questions/subject/<int:subject_id>/add/', views.question_add, name='question_add'),
     path('questions/subject/<int:subject_id>/batch/', views.question_batch_generate, name='question_batch_generate'),
@@ -22,6 +25,7 @@ urlpatterns = [
     # Examiner Dashboard & Marks Entry
     path('examiner/dashboard/', views.examiner_dashboard, name='examiner_dashboard'),
     path('evaluate/<int:assignment_id>/', views.marks_entry, name='marks_entry'),
+    path('evaluate/<int:assignment_id>/minimal/', views.marks_entry_minimal, name='marks_entry_minimal'),
     path('view/<int:assignment_id>/', views.marks_view, name='marks_view'),
 
     # Evaluation Monitoring & Reopening (Admin)

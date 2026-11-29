@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 
-{% block title %}Question Patterns - DEVS | Cambridge Education{% endblock %}
-{% block page_title %}Dynamic Question Patterns Configuration{% endblock %}
+{% block title %}Question Patterns - DEVS{% endblock %}
+{% block page_title %}Question Patterns Configuration{% endblock %}
 
 {% block content %}
 <div class="space-y-7">
@@ -9,20 +9,26 @@
     <!-- TOP BANNER -->
     <div class="relative bg-gradient-to-r from-warm-100/90 via-warm-50 to-white rounded-3xl p-6 sm:p-8 border border-warm-200/80 shadow-soft overflow-hidden flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
         <div class="relative z-10 max-w-2xl">
-            <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-warm-200/70 border border-warm-300 text-[11px] font-bold uppercase tracking-wider text-warm-800 mb-2">
-                <span class="w-2 h-2 rounded-full bg-warm-600"></span>
-                Bloom's Taxonomy Framework
-            </div>
             <h3 class="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight leading-tight">
-                Dynamic Subject Question Patterns
+                Question Patterns
             </h3>
             <p class="text-slate-600 text-xs sm:text-sm mt-1.5 leading-relaxed">
-                Configure bespoke question distributions for every curriculum course (LOT, MOT, HOT). Examiner valuation interfaces automatically adapt based on these rules.
+                Configure question distributions and marks for subjects.
             </p>
         </div>
-        <a href="{% url 'academics:subject_create' %}" class="btn-pill-primary text-xs font-bold py-2.5 px-5 shadow-glow-brand flex-shrink-0 relative z-10">
-            + New Subject
-        </a>
+        <div class="flex items-center gap-2.5 flex-wrap flex-shrink-0 relative z-10">
+            <a href="{% url 'valuation:question_download_template' %}" class="btn-pill-orange text-xs font-bold py-2.5 px-4 flex items-center gap-1.5 shadow-sm">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                <span>Download Template</span>
+            </a>
+            <a href="{% url 'valuation:question_bulk_upload' %}" class="btn-pill-secondary text-xs font-bold py-2.5 px-4 flex items-center gap-1.5 bg-white/90 hover:bg-white shadow-sm">
+                <svg class="w-4 h-4 text-brand-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
+                <span>Upload Excel</span>
+            </a>
+            <a href="{% url 'academics:subject_create' %}" class="btn-pill-primary text-xs font-bold py-2.5 px-5 shadow-glow-brand">
+                + New Subject
+            </a>
+        </div>
     </div>
 
     <!-- SUBJECTS QUESTION CONFIG GRID -->

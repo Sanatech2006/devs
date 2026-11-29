@@ -1,12 +1,12 @@
 {% extends 'base.html' %}
 
-{% block title %}Admin Dashboard - DEVS | Cambridge Education{% endblock %}
+{% block title %}Admin Dashboard - DEVS{% endblock %}
 {% block page_title %}Evaluation Monitoring Dashboard{% endblock %}
 
 {% block content %}
 <div class="space-y-7">
     
-    <!-- TOP WELCOME BANNER (With Cambridge Warm Cream & Concentric Rings Theme) -->
+    <!-- TOP WELCOME BANNER -->
     <div class="relative bg-gradient-to-r from-warm-100/90 via-warm-50 to-white rounded-3xl p-6 sm:p-8 border border-warm-200/80 shadow-soft overflow-hidden flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
         
         <!-- Concentric rings watermark -->
@@ -21,13 +21,13 @@
         <div class="relative z-10 max-w-2xl">
             <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-warm-200/70 border border-warm-300 text-[11px] font-bold uppercase tracking-wider text-warm-800 mb-3 shadow-xs">
                 <span class="w-2 h-2 rounded-full bg-warm-600 animate-pulse"></span>
-                College Valuation Control Center
+                Jamal Mohamed College
             </div>
             <h3 class="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight leading-tight">
                 Digital Examination Valuation System
             </h3>
             <p class="text-slate-600 text-xs sm:text-sm mt-1.5 leading-relaxed">
-                Real-time surveillance of student answer scripts, examiner distribution, Bloom's taxonomy scoring (LOT, MOT, HOT), and live scrutiny audits.
+                Overview of examinations, student answer scripts, and valuation progress.
             </p>
         </div>
 
@@ -121,9 +121,9 @@
     <div class="bg-white rounded-3xl border border-stone-200/90 shadow-soft p-6 sm:p-8">
         <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-5">
             <div>
-                <span class="text-[10px] font-black uppercase tracking-wider text-warm-600">Surveillance Status</span>
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Overall Status</span>
                 <h4 class="font-extrabold text-slate-900 text-lg mt-0.5">Valuation Completion Progress</h4>
-                <p class="text-xs text-slate-500">Live aggregated metrics across all active examination sessions</p>
+                <p class="text-xs text-slate-500">Progress across active examination sessions</p>
             </div>
             <div class="flex items-center gap-2 px-4 py-2 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800">
                 <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
@@ -197,7 +197,7 @@
 
             <div class="px-6 py-4 bg-stone-50/70 border-t border-stone-100 flex justify-end">
                 <a href="{% url 'reports:progress_report' %}" class="text-xs font-bold text-brand-600 hover:text-brand-800 flex items-center gap-1">
-                    Comprehensive Progress Analytics &rarr;
+                    View Progress Reports &rarr;
                 </a>
             </div>
         </div>
@@ -207,8 +207,8 @@
             <div class="p-6">
                 <div class="flex justify-between items-center mb-4 pb-3 border-b border-stone-100">
                     <div>
-                        <span class="text-[10px] font-bold uppercase tracking-wider text-warm-600">Scrutiny Activity</span>
-                        <h4 class="font-bold text-slate-900 text-base mt-0.5">Live Valuation Audit Trail</h4>
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Activity</span>
+                        <h4 class="font-bold text-slate-900 text-base mt-0.5">Recent Valuation Actions</h4>
                     </div>
                     <a href="{% url 'valuation:monitoring_list' %}" class="btn-pill-secondary text-xs font-semibold py-1.5 px-3.5">
                         Monitoring Hub
@@ -245,7 +245,7 @@
 
             <div class="px-6 py-4 bg-stone-50/70 border-t border-stone-100 flex justify-end">
                 <a href="{% url 'valuation:monitoring_list' %}" class="text-xs font-bold text-brand-600 hover:text-brand-800 flex items-center gap-1">
-                    View Complete Audit Log &rarr;
+                    View Audit Log &rarr;
                 </a>
             </div>
         </div>

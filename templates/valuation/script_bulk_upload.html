@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 
-{% block title %}Upload Scanned Answer Scripts - DEVS | Cambridge Education{% endblock %}
+{% block title %}Upload Scanned Answer Scripts - DEVS{% endblock %}
 {% block page_title %}Upload Scanned Student Answer Sheets{% endblock %}
 
 {% block content %}
@@ -21,12 +21,9 @@
     <div class="bg-gradient-to-r from-blue-900 to-slate-900 text-white p-6 sm:p-7 rounded-3xl shadow-soft">
         <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
             <div>
-                <span class="inline-block px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-brand-500/20 text-brand-300 border border-brand-400/30 mb-2">
-                    Automated Ingestion Engine
-                </span>
-                <h2 class="text-xl sm:text-2xl font-black tracking-tight text-white">Batch Upload Scanned Answer Booklets</h2>
+                <h2 class="text-xl sm:text-2xl font-black tracking-tight text-white">Upload Scanned Answer Scripts</h2>
                 <p class="text-xs sm:text-sm text-slate-300 mt-1 max-w-2xl leading-relaxed">
-                    Upload scanned examination answer scripts in bulk. The system automatically inspects filenames, identifies student register numbers, and attaches the digital PDF directly to each student's valuation workflow.
+                    Upload scanned examination answer scripts in bulk. The system automatically matches student register numbers from filenames.
                 </p>
             </div>
             <div class="p-3.5 bg-white/10 rounded-2xl border border-white/10 backdrop-blur-sm text-xs space-y-1.5 text-slate-200">
