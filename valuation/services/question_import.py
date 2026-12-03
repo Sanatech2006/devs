@@ -3,7 +3,7 @@ from django.db import transaction
 
 from academics.models import Subject
 from core.utils import build_preview_summary, extract_row_values, map_spreadsheet_headers
-from valuation.models import Question
+from valuation.models import Question, StudentMark
 
 QUESTION_REQUIRED_COLS = ['subject_code', 'question', 'max_marks', 'category']
 
@@ -24,7 +24,7 @@ def _normalize_question_header(header):
 
 
 def validate_question_spreadsheet(rows_data):
-    """Validate uploaded question pattern spreadsheet rows."""
+    """Validate uploaded question pattern spreadsheet rows for creating or replacing a subject's pattern."""
     header_map, missing_cols = map_spreadsheet_headers(
         rows_data[0], _normalize_question_header, QUESTION_REQUIRED_COLS
     )
@@ -32,9 +32,9 @@ def validate_question_spreadsheet(rows_data):
         return None, None, False, missing_cols
 
     existing_subjects = {s.subject_code.upper(): s for s in Subject.objects.all()}
-    existing_questions_set = {
-        (sub_code.upper(), q_num.strip().upper())
-        for sub_code, q_num in Question.objects.values_list('subject__subject_code', 'question_number')
+    subjects_with_marks = {
+        sub_code.upper()
+        for sub_code in StudentMark.objects.values_list('question__subject__subject_code', flat=True).distinct()
     }
 
     preview_rows = []
@@ -59,6 +59,10 @@ def validate_question_spreadsheet(rows_data):
             subject_obj = existing_subjects.get(raw_subject_code.upper())
             if not subject_obj:
                 row_errors.append(f"Subject with code '{raw_subject_code}' does not exist in the database.")
+            elif subject_obj.subject_code.upper() in subjects_with_marks:
+                row_errors.append(
+                    f"Cannot replace question pattern for '{subject_obj.subject_code}' because student marks have already been recorded."
+                )
 
         if not raw_question:
             row_errors.append("Question is mandatory.")
@@ -74,11 +78,6 @@ def validate_question_spreadsheet(rows_data):
                     )
                 else:
                     seen_in_file.add(file_pair)
-
-                if subject_obj and (subject_obj.subject_code.upper(), raw_question.upper()) in existing_questions_set:
-                    row_errors.append(
-                        f"Question '{raw_question}' already exists in database for subject '{subject_obj.subject_code}'."
-                    )
 
         max_marks_val = None
         if not raw_max_marks:
@@ -117,24 +116,31 @@ def validate_question_spreadsheet(rows_data):
 
 
 def commit_question_import(records):
-    """Persist validated question pattern records atomically with case-insensitive subject lookup."""
+    """Replace each uploaded subject's question pattern atomically with the validated Excel rows."""
     with transaction.atomic():
         subjects_by_code = {s.subject_code.upper(): s for s in Subject.objects.all()}
+        target_subjects = []
+        seen_subject_ids = set()
+
+        for r in records:
+            sub = subjects_by_code[r['subject_code'].upper()]
+            if sub.id not in seen_subject_ids:
+                if StudentMark.objects.filter(question__subject=sub).exists():
+                    raise ValueError(
+                        f"Cannot replace question pattern for '{sub.subject_code}' because student marks have already been recorded."
+                    )
+                seen_subject_ids.add(sub.id)
+                target_subjects.append(sub)
+
+        if target_subjects:
+            Question.objects.filter(subject__in=target_subjects).delete()
+
         subject_order_map = {}
         questions_to_create = []
 
         for r in records:
             sub = subjects_by_code[r['subject_code'].upper()]
-            if sub.id not in subject_order_map:
-                last_order = (
-                    sub.questions.order_by('-display_order')
-                    .values_list('display_order', flat=True)
-                    .first()
-                    or 0
-                )
-                subject_order_map[sub.id] = last_order
-            subject_order_map[sub.id] += 1
-
+            subject_order_map[sub.id] = subject_order_map.get(sub.id, 0) + 1
             questions_to_create.append(
                 Question(
                     subject=sub,
@@ -147,4 +153,4 @@ def commit_question_import(records):
             )
 
         Question.objects.bulk_create(questions_to_create)
-    return len(questions_to_create), len(subject_order_map)
+    return len(questions_to_create), len(target_subjects)

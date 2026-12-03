@@ -8,6 +8,7 @@ from accounts.models import User
 from academics.models import Examination, Student, Subject
 from valuation.models import EvaluationAuditLog, EvaluationSummary, Question, ScriptAssignment, StudentMark
 from valuation.pdf_generator import generate_answer_script_pdf
+from valuation.services.default_pattern import DEFAULT_TOTAL_MARKS, apply_default_question_pattern
 
 
 class Command(BaseCommand):
@@ -44,7 +45,7 @@ class Command(BaseCommand):
                 'subject_name': 'Database Management Systems',
                 'department': 'Computer Science and Engineering',
                 'semester': 5,
-                'maximum_total_marks': Decimal('100.00'),
+                'maximum_total_marks': DEFAULT_TOTAL_MARKS,
                 'packet_number': 101,
             }
         )
@@ -55,7 +56,7 @@ class Command(BaseCommand):
                 'subject_name': 'Operating Systems',
                 'department': 'Computer Science and Engineering',
                 'semester': 5,
-                'maximum_total_marks': Decimal('100.00'),
+                'maximum_total_marks': DEFAULT_TOTAL_MARKS,
                 'packet_number': 102,
             }
         )
@@ -66,88 +67,17 @@ class Command(BaseCommand):
                 'subject_name': 'Computer Networks',
                 'department': 'Information Technology',
                 'semester': 5,
-                'maximum_total_marks': Decimal('100.00'),
+                'maximum_total_marks': DEFAULT_TOTAL_MARKS,
                 'packet_number': 103,
             }
         )
         self.stdout.write('Subjects configured: CS301, CS302, IT303')
 
-        # 5. Dynamic Question Configuration
-        # CS301 Pattern:
-        # LOT: Q1 to Q20 (1 mark each = 20)
-        # MOT: Q21 to Q27 (10 marks each = 70)
-        # HOT: Q28 (10 marks = 10)
-        # Total = 100 marks
-        if not Question.objects.filter(subject=sub_cs301).exists():
-            order = 1
-            for i in range(1, 21):
-                Question.objects.create(
-                    subject=sub_cs301,
-                    question_number=f"Q{i}",
-                    category=Question.Category.LOT,
-                    maximum_marks=Decimal('1.00'),
-                    display_order=order,
-                    is_compulsory=True
-                )
-                order += 1
-            for i in range(21, 28):
-                Question.objects.create(
-                    subject=sub_cs301,
-                    question_number=f"Q{i}",
-                    category=Question.Category.MOT,
-                    maximum_marks=Decimal('10.00'),
-                    display_order=order,
-                    is_compulsory=True
-                )
-                order += 1
-            Question.objects.create(
-                subject=sub_cs301,
-                question_number="Q28",
-                category=Question.Category.HOT,
-                maximum_marks=Decimal('10.00'),
-                display_order=order,
-                is_compulsory=True
-            )
-            self.stdout.write("Configured CS301 Question Pattern: 20 LOT, 7 MOT, 1 HOT (Total 100 marks)")
-
-        # CS302 Pattern:
-        # LOT: Q1 to Q10 (2 marks each = 20)
-        # MOT: Q11 to Q15 (10 marks each = 50)
-        # HOT: Q16 to Q18 (10 marks each = 30)
-        # Total = 100 marks
-        if not Question.objects.filter(subject=sub_cs302).exists():
-            order = 1
-            for i in range(1, 11):
-                Question.objects.create(
-                    subject=sub_cs302,
-                    question_number=f"Q{i}",
-                    category=Question.Category.LOT,
-                    maximum_marks=Decimal('2.00'),
-                    display_order=order,
-                    is_compulsory=True
-                )
-                order += 1
-            for i in range(11, 16):
-                Question.objects.create(
-                    subject=sub_cs302,
-                    question_number=f"Q{i}",
-                    category=Question.Category.MOT,
-                    maximum_marks=Decimal('10.00'),
-                    display_order=order,
-                    is_compulsory=True
-                )
-                order += 1
-            for i in range(16, 19):
-                Question.objects.create(
-                    subject=sub_cs302,
-                    question_number=f"Q{i}",
-                    category=Question.Category.HOT,
-                    maximum_marks=Decimal('10.00'),
-                    display_order=order,
-                    is_compulsory=True
-                )
-                order += 1
-            self.stdout.write("Configured CS302 Question Pattern: 10 LOT, 5 MOT, 3 HOT (Total 100 marks)")
+        # 5. Apply Default 28-Question Pattern (75 Marks) to Seeded Subjects
+        for sub in (sub_cs301, sub_cs302, sub_it303):
+            created_qs = apply_default_question_pattern(sub)
+            if created_qs:
+                self.stdout.write(f"Configured {sub.subject_code} Default Pattern: {created_qs} questions (75 marks)")
 
         # 6. Create Students
         student_names = [
@@ -207,15 +137,15 @@ class Command(BaseCommand):
 
                 cs301_questions = sub_cs301.questions.all()
                 for q in cs301_questions:
-                    # Give realistic marks
+                    # Give realistic marks within each question's maximum_marks
                     if q.category == Question.Category.LOT:
-                        mark = Decimal('1.00')
+                        mark = q.maximum_marks
                         lot_total += mark
                     elif q.category == Question.Category.MOT:
-                        mark = Decimal('8.50')
+                        mark = max(Decimal('0.00'), q.maximum_marks - Decimal('0.50'))
                         mot_total += mark
                     else:
-                        mark = Decimal('9.00')
+                        mark = max(Decimal('0.00'), q.maximum_marks - Decimal('1.00'))
                         hot_total += mark
 
                     StudentMark.objects.update_or_create(

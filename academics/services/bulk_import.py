@@ -264,7 +264,9 @@ def validate_subject_spreadsheet(rows_data):
 
 
 def commit_subject_import(records):
-    """Bulk-create validated subject curriculum records atomically."""
+    """Bulk-create validated subject curriculum records and apply the default question pattern atomically."""
+    from valuation.services.default_pattern import apply_default_question_pattern
+
     with transaction.atomic():
         subjects_to_create = [
             Subject(
@@ -277,5 +279,7 @@ def commit_subject_import(records):
             )
             for r in records
         ]
-        Subject.objects.bulk_create(subjects_to_create)
-    return len(subjects_to_create)
+        created_subjects = Subject.objects.bulk_create(subjects_to_create)
+        for subject in created_subjects:
+            apply_default_question_pattern(subject)
+    return len(created_subjects)

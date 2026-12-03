@@ -178,6 +178,7 @@ class SubjectBulkUploadTests(TestCase):
         sub = Subject.objects.get(subject_code='CS801')
         self.assertEqual(sub.packet_number, 105)
         self.assertEqual(sub.maximum_total_marks, Decimal('100.0'))
+        self.assertEqual(sub.questions.count(), 28)
 
     def test_subject_bulk_upload_missing_packet_number_rejected(self):
         """Subject upload missing packet_number is rejected."""

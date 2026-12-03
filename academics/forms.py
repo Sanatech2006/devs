@@ -110,6 +110,11 @@ class SubjectForm(forms.ModelForm):
             }),
         }
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if not self.instance.pk:
+            self.fields['maximum_total_marks'].initial = 75
+
     def clean_packet_number(self):
         val = self.cleaned_data.get('packet_number')
         if val is None or val < 1:

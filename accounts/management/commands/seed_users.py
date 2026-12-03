@@ -46,10 +46,10 @@ class Command(BaseCommand):
                 admin_user.is_superuser = True
                 admin_user.is_active = True
                 updated = True
-            if reset_passwords:
+            if reset_passwords or not admin_user.check_password(admin_password):
                 admin_user.set_password(admin_password)
                 updated = True
-                self.stdout.write(self.style.WARNING(f"Password reset for Administrator '{admin_username}'."))
+                self.stdout.write(self.style.WARNING(f"Password synchronized for Administrator '{admin_username}'."))
             if updated:
                 admin_user.save()
             self.stdout.write(f"Verified existing Administrator account: '{admin_username}'")
@@ -75,10 +75,10 @@ class Command(BaseCommand):
                 examiner_user.is_superuser = False
                 examiner_user.is_active = True
                 user_updated = True
-            if reset_passwords:
+            if reset_passwords or not examiner_user.check_password(examiner_password):
                 examiner_user.set_password(examiner_password)
                 user_updated = True
-                self.stdout.write(self.style.WARNING(f"Password reset for Examiner '{examiner_username}'."))
+                self.stdout.write(self.style.WARNING(f"Password synchronized for Examiner '{examiner_username}'."))
             if user_updated:
                 examiner_user.save()
             self.stdout.write(f"Verified existing Examiner account: '{examiner_username}'")

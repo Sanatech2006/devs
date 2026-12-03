@@ -363,10 +363,14 @@ def subject_create(request):
     if request.method == 'POST':
         form = SubjectForm(request.POST)
         if form.is_valid():
+            from valuation.services.default_pattern import apply_default_question_pattern
+
             subject = form.save()
+            created_qs = apply_default_question_pattern(subject)
             messages.success(
                 request,
-                f"Subject '{subject.subject_code} - {subject.subject_name}' created successfully. Now configure its question pattern!"
+                f"Subject '{subject.subject_code} - {subject.subject_name}' created with {created_qs} default questions. "
+                "You can customize the pattern anytime via Excel upload."
             )
             return redirect('valuation:question_subject_manage', subject_id=subject.pk)
     else:
@@ -424,9 +428,9 @@ def subject_download_template(request):
     """Serves a standardized Microsoft Excel (.xlsx) template for bulk subject curriculum ingestion."""
     headers = ['Subject Code', 'Subject Name', 'Department', 'Semester', 'Maximum Total Marks', 'Packet Number']
     sample_rows = [
-        ['CS301', 'Database Management Systems', 'Computer Science and Engineering', 5, 100, 101],
-        ['CS302', 'Operating Systems', 'Computer Science and Engineering', 5, 100, 102],
-        ['IT303', 'Cloud Computing & Virtualization', 'Information Technology', 5, 100, 103],
+        ['CS301', 'Database Management Systems', 'Computer Science and Engineering', 5, 75, 101],
+        ['CS302', 'Operating Systems', 'Computer Science and Engineering', 5, 75, 102],
+        ['IT303', 'Cloud Computing & Virtualization', 'Information Technology', 5, 75, 103],
     ]
     wb = generate_excel_workbook(
         sheet_title="Subject Curriculum",

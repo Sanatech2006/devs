@@ -156,7 +156,14 @@ class DEVSSystemTests(TestCase):
             'packet_number': 105
         })
         self.assertEqual(res_sub.status_code, 302)
-        self.assertTrue(Subject.objects.filter(subject_code='CS999').exists())
+        sub_cs999 = Subject.objects.get(subject_code='CS999')
+        self.assertEqual(sub_cs999.questions.count(), 28)
+        self.assertEqual(sub_cs999.questions.filter(category=Question.Category.LOT, maximum_marks=Decimal('1.00')).count(), 15)
+        self.assertEqual(sub_cs999.questions.filter(category=Question.Category.LOT, maximum_marks=Decimal('2.00')).count(), 5)
+        self.assertEqual(sub_cs999.questions.filter(category=Question.Category.MOT, maximum_marks=Decimal('4.00')).count(), 5)
+        self.assertEqual(sub_cs999.questions.filter(category=Question.Category.MOT, maximum_marks=Decimal('10.00')).count(), 2)
+        self.assertEqual(sub_cs999.questions.filter(category=Question.Category.HOT, maximum_marks=Decimal('10.00')).count(), 1)
+        self.assertEqual(sum(q.maximum_marks for q in sub_cs999.questions.all()), Decimal('75.00'))
 
     def test_different_subjects_have_different_question_patterns(self):
         """Different subjects can have different question patterns and question counts."""
@@ -592,7 +599,10 @@ class DEVSSystemTests(TestCase):
         self.assertContains(res, "Refresh Queue")
 
     def test_question_download_template(self):
-        """Admin can download the standardized Excel template for Question Patterns."""
+        """Admin can download the standardized Excel template pre-filled with the 28-question default pattern."""
+        import io
+        import openpyxl
+
         self.client.login(username='admin_test', password='adminpassword')
         response = self.client.get(reverse('valuation:question_download_template'))
         self.assertEqual(response.status_code, 200)
@@ -601,6 +611,20 @@ class DEVSSystemTests(TestCase):
             'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
         )
         self.assertIn('devs_question_pattern_template.xlsx', response['Content-Disposition'])
+
+        wb = openpyxl.load_workbook(io.BytesIO(response.content))
+        ws = wb.active
+        rows = list(ws.iter_rows(min_row=2, values_only=True))
+        self.assertEqual(len(rows), 28)
+        self.assertEqual(rows[0][1:], ('Q1', 1.0, 'LOT'))
+        self.assertEqual(rows[14][1:], ('Q15', 1.0, 'LOT'))
+        self.assertEqual(rows[15][1:], ('Q16', 2.0, 'LOT'))
+        self.assertEqual(rows[19][1:], ('Q20', 2.0, 'LOT'))
+        self.assertEqual(rows[20][1:], ('Q21', 4.0, 'MOT'))
+        self.assertEqual(rows[24][1:], ('Q25', 4.0, 'MOT'))
+        self.assertEqual(rows[25][1:], ('Q26', 10.0, 'MOT'))
+        self.assertEqual(rows[26][1:], ('Q27', 10.0, 'MOT'))
+        self.assertEqual(rows[27][1:], ('Q28', 10.0, 'HOT'))
 
     def test_question_bulk_upload_valid_preview_and_confirm(self):
         """Admin can upload an Excel file with question patterns, preview it, and confirm insertion."""
@@ -732,6 +756,65 @@ class DEVSSystemTests(TestCase):
         messages_list = [str(m) for m in res.context['messages']]
         self.assertTrue(any("missing required columns" in m for m in messages_list))
         self.assertIsNone(res.context['preview_rows'])
+
+    def test_excel_upload_replaces_default_pattern_and_blocks_when_marks_exist(self):
+        """Admin can replace a course code's default 28-question pattern via Excel unless student marks exist."""
+        import io
+        import openpyxl
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from valuation.services.default_pattern import apply_default_question_pattern
+
+        self.client.login(username='admin_test', password='adminpassword')
+        apply_default_question_pattern(self.sub_cs301)
+        self.assertEqual(self.sub_cs301.questions.count(), 28)
+
+        # Upload custom pattern replacing the default 28 questions for CS301
+        wb = openpyxl.Workbook()
+        ws = wb.active
+        ws.append(['Subject Code', 'Question', 'Max Marks', 'Category'])
+        ws.append(['CS301', 'Q1', 5.0, 'LOT'])
+        ws.append(['CS301', 'Q2', 15.0, 'MOT'])
+        ws.append(['CS301', 'Q3', 20.0, 'HOT'])
+        buf = io.BytesIO()
+        wb.save(buf)
+        buf.seek(0)
+        excel_file = SimpleUploadedFile(
+            "override.xlsx",
+            buf.read(),
+            content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        )
+
+        res_preview = self.client.post(reverse('valuation:question_bulk_upload'), {'file': excel_file})
+        self.assertEqual(res_preview.status_code, 200)
+        self.assertTrue(res_preview.context['can_confirm'])
+
+        res_confirm = self.client.post(reverse('valuation:question_bulk_confirm'))
+        self.assertEqual(res_confirm.status_code, 302)
+        self.assertEqual(self.sub_cs301.questions.count(), 3)
+        self.assertEqual(sum(q.maximum_marks for q in self.sub_cs301.questions.all()), Decimal('40.00'))
+
+        # Now record a StudentMark against CS301 and confirm Excel replacement is blocked
+        q1 = self.sub_cs301.questions.get(question_number='Q1')
+        assignment = ScriptAssignment.objects.create(
+            examination=self.exam,
+            subject=self.sub_cs301,
+            student=self.student1,
+            examiner=self.examiner1,
+            assigned_by=self.admin,
+        )
+        StudentMark.objects.create(script_assignment=assignment, question=q1, marks_obtained=Decimal('4.00'))
+
+        buf2 = io.BytesIO()
+        wb.save(buf2)
+        buf2.seek(0)
+        excel_file2 = SimpleUploadedFile(
+            "blocked.xlsx",
+            buf2.read(),
+            content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        )
+        res_blocked = self.client.post(reverse('valuation:question_bulk_upload'), {'file': excel_file2})
+        self.assertEqual(res_blocked.status_code, 200)
+        self.assertFalse(res_blocked.context['can_confirm'])
 
     def test_rejected_final_submit_does_not_commit_marks_atomically(self):
         """If final submission exceeds subject maximum_total_marks, zero marks are committed."""

@@ -21,3 +21,10 @@ class SubjectAdmin(admin.ModelAdmin):
     list_display = ['subject_code', 'subject_name', 'department', 'semester', 'maximum_total_marks']
     search_fields = ['subject_code', 'subject_name', 'department']
     list_filter = ['department', 'semester']
+
+    def save_model(self, request, obj, form, change):
+        super().save_model(request, obj, form, change)
+        if not change:
+            from valuation.services.default_pattern import apply_default_question_pattern
+
+            apply_default_question_pattern(obj)

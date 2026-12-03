@@ -225,23 +225,37 @@ def question_delete(request, pk):
 
 @admin_required
 def question_download_template(request):
-    """Serves a standardized Microsoft Excel (.xlsx) template for bulk question pattern ingestion."""
+    """Serves a standardized Microsoft Excel (.xlsx) template with the default 28-question pattern."""
+    from .services.default_pattern import get_default_question_specs
+
     headers = ['Subject Code', 'Question', 'Max Marks', 'Category']
-    sample_rows = [
-        ['CS301', 'Q1', 2.0, 'LOT'],
-        ['CS301', 'Q2', 2.0, 'LOT'],
-        ['CS301', 'Q3', 5.0, 'MOT'],
-        ['CS301', 'Q4', 10.0, 'HOT'],
-        ['CS302', 'Q1', 2.0, 'LOT'],
-        ['CS302', 'Q2', 5.0, 'MOT'],
-        ['CS302', 'Q3', 10.0, 'HOT'],
-    ]
+    subject_id = request.GET.get('subject', '').strip()
+    subject = Subject.objects.filter(pk=subject_id).first() if subject_id.isdigit() else None
+
+    if subject and subject.questions.exists():
+        sample_rows = [
+            [subject.subject_code, q.question_number, float(q.maximum_marks), q.category]
+            for q in subject.questions.order_by('display_order', 'id')
+        ]
+    else:
+        target_code = subject.subject_code if subject else (
+            Subject.objects.order_by('subject_code').values_list('subject_code', flat=True).first() or 'COURSE_CODE'
+        )
+        sample_rows = [
+            [target_code, q_num, float(max_marks), category]
+            for q_num, category, max_marks, _ in get_default_question_specs()
+        ]
+
     wb = generate_excel_workbook(
         sheet_title="Question Patterns",
         headers=headers,
         sample_rows=sample_rows,
     )
-    return workbook_to_http_response(wb, "devs_question_pattern_template.xlsx")
+    filename = (
+        f"devs_question_pattern_{subject.subject_code.lower()}.xlsx"
+        if subject else "devs_question_pattern_template.xlsx"
+    )
+    return workbook_to_http_response(wb, filename)
 
 
 @admin_required
