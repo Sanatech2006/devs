@@ -40,6 +40,7 @@ class User(AbstractBaseUser):
         max_length=20,
         choices=Role.choices,
         default=Role.EXAMINER,
+        db_index=True,
         help_text="Designates user role: ADMIN or EXAMINER"
     )
     is_active = models.BooleanField(
@@ -68,6 +69,10 @@ class User(AbstractBaseUser):
     @property
     def is_admin(self):
         return self.role == self.Role.ADMIN or self.is_superuser
+
+    @property
+    def is_staff(self):
+        return self.is_admin
 
     @property
     def is_examiner(self):

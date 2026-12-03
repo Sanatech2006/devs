@@ -66,7 +66,7 @@
 
             <!-- Export to CSV Pill -->
             <div class="ml-auto w-full sm:w-auto mt-2 sm:mt-0 flex justify-end">
-                <a href="{% url 'reports:marksheet_export_csv' %}?{% if selected_exam %}exam={{ selected_exam }}&{% endif %}{% if selected_subject %}subject={{ selected_subject }}&{% endif %}{% if selected_examiner %}examiner={{ selected_examiner }}&{% endif %}{% if selected_status %}status={{ selected_status }}{% endif %}" class="btn-pill-orange text-xs font-bold py-2.5 px-5 flex items-center gap-2">
+                <a href="{% url 'reports:marksheet_export_csv' %}?{% if query %}q={{ query|urlencode }}&{% endif %}{% if selected_exam %}exam={{ selected_exam }}&{% endif %}{% if selected_subject %}subject={{ selected_subject }}&{% endif %}{% if selected_examiner %}examiner={{ selected_examiner }}&{% endif %}{% if selected_status %}status={{ selected_status }}{% endif %}" class="btn-pill-orange text-xs font-bold py-2.5 px-5 flex items-center gap-2">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
                     <span>Export to CSV</span>
                 </a>
@@ -199,6 +199,7 @@
                 </tbody>
             </table>
         </div>
+        {% include 'components/pagination.html' with page_obj=page_obj total_label='marksheet records' %}
     </div>
 </div>
 {% endblock %}

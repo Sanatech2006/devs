@@ -41,8 +41,8 @@ class StudentBulkUploadTests(TestCase):
         wb = openpyxl.Workbook()
         ws = wb.active
         ws.append(["Register Number", "Student Name", "Department", "Course", "Year", "Semester"])
-        ws.append(["REG_TEST_01", "Rohan Gupta", "Computer Science", "B.E. CSE", 3, 5])
-        ws.append(["REG_TEST_02", "Sita Raman", "Information Technology", "B.Tech IT", 2, 3])
+        ws.append(["REG_TEST_01", "Test Student 01", "Computer Science", "B.E. CSE", 3, 5])
+        ws.append(["REG_TEST_02", "Test Student 02", "Information Technology", "B.Tech IT", 2, 3])
 
         out = io.BytesIO()
         wb.save(out)

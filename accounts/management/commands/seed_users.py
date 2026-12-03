@@ -17,11 +17,13 @@ class Command(BaseCommand):
         reset_passwords = options.get('reset_passwords', False)
         self.stdout.write(self.style.NOTICE('Initializing DEVS user security seeder...'))
 
-        # Secure password resolution from environment variables (with non-hardcoded defaults)
         admin_username = os.getenv('DEVS_ADMIN_USERNAME', 'admin')
         admin_email = os.getenv('DEVS_ADMIN_EMAIL', 'admin@college.edu')
-        admin_password = os.getenv('DEVS_ADMIN_PASSWORD', 'Admin@Devs2026')
-        examiner_password = os.getenv('DEVS_EXAMINER_PASSWORD', 'Examiner@Devs2026')
+        admin_password = os.getenv('DEVS_ADMIN_PASSWORD', 'jmc')
+
+        examiner_username = os.getenv('DEVS_EXAMINER_USERNAME', 'examiner')
+        examiner_email = os.getenv('DEVS_EXAMINER_EMAIL', 'examiner@college.edu')
+        examiner_password = os.getenv('DEVS_EXAMINER_PASSWORD', 'jmc')
 
         # -------------------------------------------------------------
         # 1. Administrator Account Seeding
@@ -33,94 +35,63 @@ class Command(BaseCommand):
                 email=admin_email,
                 password=admin_password,
                 role=User.Role.ADMIN,
-                is_superuser=True
+                is_superuser=True,
+                is_active=True,
             )
-            self.stdout.write(self.style.SUCCESS(f"✓ Created Administrator account: '{admin_username}' ({admin_email})"))
+            self.stdout.write(self.style.SUCCESS(f"Created Administrator account: '{admin_username}' ({admin_email})"))
         else:
             updated = False
-            if admin_user.role != User.Role.ADMIN or not admin_user.is_superuser:
+            if admin_user.role != User.Role.ADMIN or not admin_user.is_superuser or not admin_user.is_active:
                 admin_user.role = User.Role.ADMIN
                 admin_user.is_superuser = True
+                admin_user.is_active = True
                 updated = True
             if reset_passwords:
                 admin_user.set_password(admin_password)
                 updated = True
-                self.stdout.write(self.style.WARNING(f"Password reset for Administrator '{admin_username}' from env."))
+                self.stdout.write(self.style.WARNING(f"Password reset for Administrator '{admin_username}'."))
             if updated:
                 admin_user.save()
-            self.stdout.write(f"• Verified existing Administrator account: '{admin_username}'")
+            self.stdout.write(f"Verified existing Administrator account: '{admin_username}'")
 
         # -------------------------------------------------------------
-        # 2. Initial Examiner / Faculty Accounts Seeding
+        # 2. Default Examiner Account Seeding
         # -------------------------------------------------------------
-        faculty_roster = [
-            {
-                'username': 'examiner1',
-                'name': 'Dr. Rajesh Kumar',
-                'staff_id': 'STF-CSE-101',
-                'dept': 'Computer Science and Engineering',
-                'desig': 'Professor',
-                'email': 'rajesh.kumar@college.edu',
-                'phone': '+91 9876543210',
-            },
-            {
-                'username': 'examiner2',
-                'name': 'Dr. Priya Sharma',
-                'staff_id': 'STF-IT-102',
-                'dept': 'Information Technology',
-                'desig': 'Associate Professor',
-                'email': 'priya.sharma@college.edu',
-                'phone': '+91 9876543211',
-            },
-            {
-                'username': 'examiner3',
-                'name': 'Prof. Anand Verma',
-                'staff_id': 'STF-ECE-103',
-                'dept': 'Electronics and Communication Engineering',
-                'desig': 'Assistant Professor',
-                'email': 'anand.verma@college.edu',
-                'phone': '+91 9876543212',
-            },
-        ]
-
-        for item in faculty_roster:
-            user = User.objects.filter(username=item['username']).first()
-            if not user:
-                user = User.objects.create_user(
-                    username=item['username'],
-                    email=item['email'],
-                    password=examiner_password,
-                    role=User.Role.EXAMINER
-                )
-                self.stdout.write(self.style.SUCCESS(f"✓ Created Examiner user: '{item['username']}'"))
-            else:
-                user_updated = False
-                if user.role != User.Role.EXAMINER:
-                    user.role = User.Role.EXAMINER
-                    user_updated = True
-                if reset_passwords:
-                    user.set_password(examiner_password)
-                    user_updated = True
-                if user_updated:
-                    user.save()
-                self.stdout.write(f"• Verified existing Examiner user: '{item['username']}'")
-
-            profile, prof_created = StaffProfile.objects.get_or_create(
-                user=user,
-                defaults={
-                    'staff_id': item['staff_id'],
-                    'staff_name': item['name'],
-                    'department': item['dept'],
-                    'designation': item['desig'],
-                    'phone_number': item['phone']
-                }
+        examiner_user = User.objects.filter(username=examiner_username).first()
+        if not examiner_user:
+            examiner_user = User.objects.create_user(
+                username=examiner_username,
+                email=examiner_email,
+                password=examiner_password,
+                role=User.Role.EXAMINER,
+                is_superuser=False,
+                is_active=True,
             )
-            if not prof_created:
-                # Synchronize profile fields idempotently
-                profile.staff_name = item['name']
-                profile.department = item['dept']
-                profile.designation = item['desig']
-                profile.phone_number = item['phone']
-                profile.save()
+            self.stdout.write(self.style.SUCCESS(f"Created Examiner account: '{examiner_username}' ({examiner_email})"))
+        else:
+            user_updated = False
+            if examiner_user.role != User.Role.EXAMINER or examiner_user.is_superuser or not examiner_user.is_active:
+                examiner_user.role = User.Role.EXAMINER
+                examiner_user.is_superuser = False
+                examiner_user.is_active = True
+                user_updated = True
+            if reset_passwords:
+                examiner_user.set_password(examiner_password)
+                user_updated = True
+                self.stdout.write(self.style.WARNING(f"Password reset for Examiner '{examiner_username}'."))
+            if user_updated:
+                examiner_user.save()
+            self.stdout.write(f"Verified existing Examiner account: '{examiner_username}'")
+
+        StaffProfile.objects.get_or_create(
+            user=examiner_user,
+            defaults={
+                'staff_id': 'STF-EXM-001',
+                'staff_name': 'Examiner',
+                'department': 'Computer Science and Engineering',
+                'designation': 'Examiner',
+                'phone_number': '',
+            },
+        )
 
         self.stdout.write(self.style.SUCCESS('DEVS User Management seeder completed successfully without duplicates.'))

@@ -34,7 +34,7 @@ class Examination(models.Model):
     examination_type = models.CharField(max_length=100, help_text="e.g. Regular, Arrear, Supplementary")
     start_date = models.DateField()
     end_date = models.DateField()
-    status = models.CharField(max_length=20, choices=Status.choices, default=Status.DRAFT)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.DRAFT, db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

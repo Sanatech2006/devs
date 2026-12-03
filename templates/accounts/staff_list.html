@@ -95,9 +95,12 @@
                         </td>
                         <td class="py-3.5 px-5 col-actions">
                             <div class="table-actions">
-                                <a href="{% url 'accounts:staff_toggle_status' profile.pk %}" class="btn-action {% if profile.user.is_active %}btn-action-warning{% else %}btn-action-success{% endif %}" title="Toggle active status">
-                                    {% if profile.user.is_active %}Deactivate{% else %}Activate{% endif %}
-                                </a>
+                                <form method="POST" action="{% url 'accounts:staff_toggle_status' profile.pk %}" class="inline">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn-action {% if profile.user.is_active %}btn-action-warning{% else %}btn-action-success{% endif %}" title="Toggle active status">
+                                        {% if profile.user.is_active %}Deactivate{% else %}Activate{% endif %}
+                                    </button>
+                                </form>
                                 <a href="{% url 'accounts:staff_edit' profile.pk %}" class="btn-action btn-action-secondary" title="Edit faculty member">
                                     Edit
                                 </a>

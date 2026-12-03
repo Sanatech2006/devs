@@ -1,0 +1,231 @@
+/* DEVS Shared Application Styles */
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: #FAF7F2; }
+::-webkit-scrollbar-thumb { background: #E5DEC9; border-radius: 9999px; }
+::-webkit-scrollbar-thumb:hover { background: #D0C5A8; }
+
+input[type=number]::-webkit-inner-spin-button,
+input[type=number]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+input[type=number] {
+    -moz-appearance: textfield;
+}
+
+.bg-concentric-circles {
+    background-image: radial-gradient(circle at center, rgba(249, 115, 22, 0.08) 0, rgba(249, 115, 22, 0.08) 1px, transparent 1px);
+    background-size: 24px 24px;
+}
+
+/* Pill Buttons */
+.btn-pill-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    background-color: #2563eb;
+    color: #ffffff;
+    font-weight: 600;
+    padding: 0.625rem 1.25rem;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 4px 14px rgba(37, 99, 235, 0.25);
+}
+.btn-pill-primary:hover {
+    background-color: #1d4ed8;
+    box-shadow: 0 6px 20px rgba(37, 99, 235, 0.35);
+    transform: translateY(-1px);
+}
+
+.btn-pill-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    background-color: #ffffff;
+    color: #1f2937;
+    font-weight: 600;
+    padding: 0.625rem 1.25rem;
+    border: 1px solid #e5e7eb;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+}
+.btn-pill-secondary:hover {
+    background-color: #f9fafb;
+    border-color: #d1d5db;
+    color: #111827;
+}
+
+.btn-pill-orange {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    background-color: #fff3e8;
+    color: #ea580c;
+    border: 1px solid #ffd0a6;
+    font-weight: 600;
+    padding: 0.5rem 1rem;
+    transition: all 0.2s;
+}
+.btn-pill-orange:hover {
+    background-color: #ffe4cc;
+    color: #c2410c;
+}
+
+/* Standardized Table Action Alignment & Button System */
+th.col-actions,
+td.col-actions {
+    text-align: right;
+    white-space: nowrap;
+    vertical-align: middle;
+}
+
+.table-actions {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.375rem;
+    vertical-align: middle;
+    white-space: nowrap;
+}
+
+.btn-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    height: 1.875rem !important;
+    padding: 0 0.75rem !important;
+    font-size: 0.75rem !important;
+    font-weight: 600 !important;
+    line-height: 1 !important;
+    border-radius: 9999px !important;
+    border: 1px solid #e2e8f0;
+    background-color: #ffffff;
+    color: #334155;
+    transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    cursor: pointer;
+    text-decoration: none !important;
+    white-space: nowrap;
+    box-sizing: border-box !important;
+    user-select: none;
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+.btn-action:hover {
+    background-color: #f8fafc;
+    border-color: #cbd5e1;
+    color: #0f172a;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.06);
+    transform: translateY(-0.5px);
+}
+
+.btn-action:active {
+    transform: translateY(0);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+.btn-action-primary {
+    background-color: #2563eb !important;
+    border-color: #2563eb !important;
+    color: #ffffff !important;
+    box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
+}
+.btn-action-primary:hover {
+    background-color: #1d4ed8 !important;
+    border-color: #1d4ed8 !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 10px rgba(37, 99, 235, 0.35);
+}
+
+.btn-action-secondary {
+    background-color: #ffffff !important;
+    border-color: #e2e8f0 !important;
+    color: #334155 !important;
+}
+.btn-action-secondary:hover {
+    background-color: #f8fafc !important;
+    border-color: #cbd5e1 !important;
+    color: #0f172a !important;
+}
+
+.btn-action-danger {
+    background-color: #ffffff !important;
+    border-color: #fecdd3 !important;
+    color: #e11d48 !important;
+}
+.btn-action-danger:hover {
+    background-color: #fff1f2 !important;
+    border-color: #fda4af !important;
+    color: #be123c !important;
+}
+
+.btn-action-warning {
+    background-color: #fff7ed !important;
+    border-color: #ffd0a6 !important;
+    color: #ea580c !important;
+}
+.btn-action-warning:hover {
+    background-color: #ffe4cc !important;
+    border-color: #fb923c !important;
+    color: #c2410c !important;
+}
+
+.btn-action-brand {
+    background-color: #eff6ff !important;
+    border-color: #bfdbfe !important;
+    color: #1d4ed8 !important;
+}
+.btn-action-brand:hover {
+    background-color: #dbeafe !important;
+    border-color: #93c5fd !important;
+    color: #1e40af !important;
+}
+
+.btn-action-success {
+    background-color: #f0fdf4 !important;
+    border-color: #bbf7d0 !important;
+    color: #15803d !important;
+}
+.btn-action-success:hover {
+    background-color: #dcfce7 !important;
+    border-color: #86efac !important;
+    color: #166534 !important;
+}
+
+.btn-action svg {
+    width: 0.875rem !important;
+    height: 0.875rem !important;
+    flex-shrink: 0;
+}
+
+/* Marks Entry Shared Helpers */
+.mark-input:focus {
+    border-color: #2563eb !important;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15) !important;
+}
+.mark-input.input-error {
+    border-color: #ef4444 !important;
+    background-color: #fef2f2 !important;
+    color: #b91c1c !important;
+}
+
+.viewport-eval {
+    height: calc(100vh - 185px);
+    min-height: 640px;
+}
+@media (max-width: 1023px) {
+    .viewport-eval {
+        height: auto;
+        min-height: unset;
+    }
+}
+
+.eval-scrollbar::-webkit-scrollbar { width: 6px; }
+.eval-scrollbar::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 9999px; }
+.eval-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+.eval-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }

@@ -1,275 +1,19 @@
-<!DOCTYPE html>
+{% load static %}<!DOCTYPE html>
 <html lang="en" class="h-full bg-[#FAF7F2]">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}Jamal Mohamed College - DEVS{% endblock %}</title>
+    <title>{% block title %}{{ INSTITUTION_NAME }} - DEVS{% endblock %}</title>
 
     <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400;1,600&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-    <!-- Tailwind CSS -->
+    <!-- Tailwind CSS & Shared Design System -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', 'sans-serif'],
-                        mono: ['"JetBrains Mono"', 'monospace'],
-                    },
-                    colors: {
-                        brand: {
-                            50: '#eff6ff',
-                            100: '#dbeafe',
-                            200: '#bfdbfe',
-                            300: '#93c5fd',
-                            400: '#60a5fa',
-                            500: '#3b82f6',
-                            600: '#2563eb', // Royal Blue from reference screenshot
-                            700: '#1d4ed8',
-                            800: '#1e40af',
-                            900: '#1e3a8a',
-                        },
-                        warm: {
-                            50: '#fffaf5',
-                            100: '#fff3e8',
-                            200: '#ffe4cc',
-                            300: '#ffd0a6',
-                            400: '#fb923c',
-                            500: '#f97316', // Sunset Tangerine from reference screenshot
-                            600: '#ea580c',
-                            700: '#c2410c',
-                        },
-                        lot: '#059669', // Emerald
-                        mot: '#d97706', // Amber / Orange
-                        hot: '#7c3aed', // Purple / Violet
-                    },
-                    boxShadow: {
-                        'soft': '0 8px 30px rgba(0, 0, 0, 0.04)',
-                        'glow-brand': '0 10px 25px -5px rgba(37, 99, 235, 0.25)',
-                        'glow-warm': '0 10px 25px -5px rgba(249, 115, 22, 0.25)',
-                    }
-                }
-            }
-        }
-    </script>
-    <style>
-        /* Smooth transitions & academic clean scrollbars */
-        ::-webkit-scrollbar { width: 6px; height: 6px; }
-        ::-webkit-scrollbar-track { background: #FAF7F2; }
-        ::-webkit-scrollbar-thumb { background: #E5DEC9; border-radius: 9999px; }
-        ::-webkit-scrollbar-thumb:hover { background: #D0C5A8; }
-        
-        input[type=number]::-webkit-inner-spin-button, 
-        input[type=number]::-webkit-outer-spin-button { 
-            -webkit-appearance: none; 
-            margin: 0; 
-        }
-        input[type=number] {
-            -moz-appearance: textfield;
-        }
-
-        /* Subtle radial pattern for warm headers */
-        .bg-concentric-circles {
-            background-image: radial-gradient(circle at center, rgba(249, 115, 22, 0.08) 0, rgba(249, 115, 22, 0.08) 1px, transparent 1px);
-            background-size: 24px 24px;
-        }
-
-        /* Pill Buttons & Interactive Elements */
-        .btn-pill-primary {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            border-radius: 9999px;
-            background-color: #2563eb;
-            color: #ffffff;
-            font-weight: 600;
-            padding: 0.625rem 1.25rem;
-            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-            box-shadow: 0 4px 14px rgba(37, 99, 235, 0.25);
-        }
-        .btn-pill-primary:hover {
-            background-color: #1d4ed8;
-            box-shadow: 0 6px 20px rgba(37, 99, 235, 0.35);
-            transform: translateY(-1px);
-        }
-
-        .btn-pill-secondary {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            border-radius: 9999px;
-            background-color: #ffffff;
-            color: #1f2937;
-            font-weight: 600;
-            padding: 0.625rem 1.25rem;
-            border: 1px solid #e5e7eb;
-            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
-        }
-        .btn-pill-secondary:hover {
-            background-color: #f9fafb;
-            border-color: #d1d5db;
-            color: #111827;
-        }
-
-        .btn-pill-orange {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            border-radius: 9999px;
-            background-color: #fff3e8;
-            color: #ea580c;
-            border: 1px solid #ffd0a6;
-            font-weight: 600;
-            padding: 0.5rem 1rem;
-            transition: all 0.2s;
-        }
-        .btn-pill-orange:hover {
-            background-color: #ffe4cc;
-            color: #c2410c;
-        }
-
-        /* ==========================================================================
-           STANDARDIZED TABLE ACTION ALIGNMENT & BUTTON SYSTEM
-           Guarantees uniform height (30px), vertical alignment, spacing, and zero wrapping
-           ========================================================================== */
-
-        /* Actions Column Alignment */
-        th.col-actions,
-        td.col-actions {
-            text-align: right;
-            white-space: nowrap;
-            vertical-align: middle;
-        }
-
-        /* Flex Container for Table Action Buttons */
-        .table-actions {
-            display: inline-flex;
-            align-items: center;
-            justify-content: flex-end;
-            gap: 0.375rem; /* 6px */
-            vertical-align: middle;
-            white-space: nowrap;
-        }
-
-        /* Uniform Action Button Base (Used across all tables) */
-        .btn-action {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 0.25rem; /* 4px */
-            height: 1.875rem !important; /* 30px uniform height */
-            padding: 0 0.75rem !important; /* 12px horizontal padding */
-            font-size: 0.75rem !important; /* 12px text */
-            font-weight: 600 !important;
-            line-height: 1 !important;
-            border-radius: 9999px !important;
-            border: 1px solid #e2e8f0;
-            background-color: #ffffff;
-            color: #334155;
-            transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
-            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
-            cursor: pointer;
-            text-decoration: none !important;
-            white-space: nowrap;
-            box-sizing: border-box !important;
-            user-select: none;
-            -webkit-appearance: none;
-            appearance: none;
-        }
-
-        .btn-action:hover {
-            background-color: #f8fafc;
-            border-color: #cbd5e1;
-            color: #0f172a;
-            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.06);
-            transform: translateY(-0.5px);
-        }
-
-        .btn-action:active {
-            transform: translateY(0);
-            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
-        }
-
-        /* Action Variants */
-        .btn-action-primary {
-            background-color: #2563eb !important;
-            border-color: #2563eb !important;
-            color: #ffffff !important;
-            box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
-        }
-        .btn-action-primary:hover {
-            background-color: #1d4ed8 !important;
-            border-color: #1d4ed8 !important;
-            color: #ffffff !important;
-            box-shadow: 0 4px 10px rgba(37, 99, 235, 0.35);
-        }
-
-        .btn-action-secondary {
-            background-color: #ffffff !important;
-            border-color: #e2e8f0 !important;
-            color: #334155 !important;
-        }
-        .btn-action-secondary:hover {
-            background-color: #f8fafc !important;
-            border-color: #cbd5e1 !important;
-            color: #0f172a !important;
-        }
-
-        .btn-action-danger {
-            background-color: #ffffff !important;
-            border-color: #fecdd3 !important;
-            color: #e11d48 !important;
-        }
-        .btn-action-danger:hover {
-            background-color: #fff1f2 !important;
-            border-color: #fda4af !important;
-            color: #be123c !important;
-        }
-
-        .btn-action-warning {
-            background-color: #fff7ed !important;
-            border-color: #ffd0a6 !important;
-            color: #ea580c !important;
-        }
-        .btn-action-warning:hover {
-            background-color: #ffe4cc !important;
-            border-color: #fb923c !important;
-            color: #c2410c !important;
-        }
-
-        .btn-action-brand {
-            background-color: #eff6ff !important;
-            border-color: #bfdbfe !important;
-            color: #1d4ed8 !important;
-        }
-        .btn-action-brand:hover {
-            background-color: #dbeafe !important;
-            border-color: #93c5fd !important;
-            color: #1e40af !important;
-        }
-
-        .btn-action-success {
-            background-color: #f0fdf4 !important;
-            border-color: #bbf7d0 !important;
-            color: #15803d !important;
-        }
-        .btn-action-success:hover {
-            background-color: #dcfce7 !important;
-            border-color: #86efac !important;
-            color: #166534 !important;
-        }
-
-        .btn-action svg {
-            width: 0.875rem !important;
-            height: 0.875rem !important;
-            flex-shrink: 0;
-        }
-    </style>
+    <script src="{% static 'js/tailwind-config.js' %}"></script>
+    <link rel="stylesheet" href="{% static 'css/app.css' %}">
     {% block extra_head %}{% endblock %}
 </head>
 <body class="{% if user.is_authenticated %}h-full overflow-hidden{% else %}min-h-full{% endif %} font-sans text-slate-800 bg-[#FAF7F2] antialiased selection:bg-brand-600 selection:text-white">
@@ -295,7 +39,7 @@
                     </div>
                     <div>
                         <div class="flex items-center gap-1.5">
-                            <span class="font-extrabold text-slate-900 tracking-tight text-sm leading-tight">Jamal Mohamed College</span>
+                            <span class="font-extrabold text-slate-900 tracking-tight text-sm leading-tight">{{ INSTITUTION_NAME }}</span>
                         </div>
                         <span class="text-[11px] text-slate-400 font-medium tracking-wide">DEVS Portal</span>
                     </div>
@@ -401,10 +145,13 @@
 
             <!-- Bottom User & Logout -->
             <div class="p-4 border-t border-[#F4ECE1] bg-white">
-                <a href="{% url 'accounts:logout' %}" class="flex items-center justify-center w-full px-4 py-2.5 text-xs font-bold text-slate-600 hover:text-rose-600 hover:bg-rose-50 border border-slate-200/90 rounded-full transition duration-150">
-                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
-                    Sign Out
-                </a>
+                <form method="POST" action="{% url 'accounts:logout' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="flex items-center justify-center w-full px-4 py-2.5 text-xs font-bold text-slate-600 hover:text-rose-600 hover:bg-rose-50 border border-slate-200/90 rounded-full transition duration-150 cursor-pointer">
+                        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+                        Sign Out
+                    </button>
+                </form>
             </div>
         </aside>
 
@@ -431,7 +178,7 @@
                     <!-- Session / Academic Indicator Pill -->
                     <div class="hidden sm:inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-warm-50 border border-warm-200 text-xs font-semibold text-warm-700">
                         <span class="w-2 h-2 rounded-full bg-warm-500"></span>
-                        Academic Session 2025-2026
+                        Academic Session {{ ACADEMIC_SESSION_LABEL }}
                     </div>
 
                     <!-- User Profile Quick Chip -->

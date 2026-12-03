@@ -1,9 +1,10 @@
-from datetime import date, timedelta
+import os
+from datetime import date
 from decimal import Decimal
 from django.core.management import call_command
 from django.core.management.base import BaseCommand
 from django.utils import timezone
-from accounts.models import StaffProfile, User
+from accounts.models import User
 from academics.models import Examination, Student, Subject
 from valuation.models import EvaluationAuditLog, EvaluationSummary, Question, ScriptAssignment, StudentMark
 from valuation.pdf_generator import generate_answer_script_pdf
@@ -19,10 +20,8 @@ class Command(BaseCommand):
         self.stdout.write('Invoking dedicated user management seeder...')
         call_command('seed_users')
 
-        admin_user = User.objects.get(username='admin')
-        examiners = {
-            u.username: u for u in User.objects.filter(username__in=['examiner1', 'examiner2', 'examiner3'])
-        }
+        admin_user = User.objects.get(username=os.getenv('DEVS_ADMIN_USERNAME', 'admin'))
+        examiner_user = User.objects.get(username=os.getenv('DEVS_EXAMINER_USERNAME', 'examiner'))
 
         # 3. Create Examination
         exam, _ = Examination.objects.get_or_create(
@@ -152,18 +151,18 @@ class Command(BaseCommand):
 
         # 6. Create Students
         student_names = [
-            ("714021104001", "Aarav Sharma", "Computer Science and Engineering", "B.E. CSE", 3, 5),
-            ("714021104002", "Ananya Iyer", "Computer Science and Engineering", "B.E. CSE", 3, 5),
-            ("714021104003", "Bhavik Patel", "Computer Science and Engineering", "B.E. CSE", 3, 5),
-            ("714021104004", "Deepika Reddy", "Computer Science and Engineering", "B.E. CSE", 3, 5),
-            ("714021104005", "Gautam Menon", "Computer Science and Engineering", "B.E. CSE", 3, 5),
-            ("714021104006", "Harini Venkat", "Computer Science and Engineering", "B.E. CSE", 3, 5),
-            ("714021104007", "Kavya Nair", "Computer Science and Engineering", "B.E. CSE", 3, 5),
-            ("714021104008", "Manish Joshi", "Computer Science and Engineering", "B.E. CSE", 3, 5),
-            ("714021104009", "Neha Saxena", "Information Technology", "B.Tech IT", 3, 5),
-            ("714021104010", "Pranav Rao", "Information Technology", "B.Tech IT", 3, 5),
-            ("714021104011", "Rohan Kulkarni", "Information Technology", "B.Tech IT", 3, 5),
-            ("714021104012", "Sneha Pillai", "Information Technology", "B.Tech IT", 3, 5),
+            ("714021104001", "Candidate 01", "Computer Science and Engineering", "B.E. CSE", 3, 5),
+            ("714021104002", "Candidate 02", "Computer Science and Engineering", "B.E. CSE", 3, 5),
+            ("714021104003", "Candidate 03", "Computer Science and Engineering", "B.E. CSE", 3, 5),
+            ("714021104004", "Candidate 04", "Computer Science and Engineering", "B.E. CSE", 3, 5),
+            ("714021104005", "Candidate 05", "Computer Science and Engineering", "B.E. CSE", 3, 5),
+            ("714021104006", "Candidate 06", "Computer Science and Engineering", "B.E. CSE", 3, 5),
+            ("714021104007", "Candidate 07", "Computer Science and Engineering", "B.E. CSE", 3, 5),
+            ("714021104008", "Candidate 08", "Computer Science and Engineering", "B.E. CSE", 3, 5),
+            ("714021104009", "Candidate 09", "Information Technology", "B.Tech IT", 3, 5),
+            ("714021104010", "Candidate 10", "Information Technology", "B.Tech IT", 3, 5),
+            ("714021104011", "Candidate 11", "Information Technology", "B.Tech IT", 3, 5),
+            ("714021104012", "Candidate 12", "Information Technology", "B.Tech IT", 3, 5),
         ]
 
         students = []
@@ -182,15 +181,14 @@ class Command(BaseCommand):
         self.stdout.write(f"Configured {len(students)} students.")
 
         # 7. Create Script Assignments & Sample Evaluations
-        # Assign CS301 students to examiner1 and examiner2
+        # Assign CS301 students to the seeded examiner
         for i, student in enumerate(students[:8]):
-            examiner = examiners['examiner1'] if i < 5 else examiners['examiner2']
             assignment, a_created = ScriptAssignment.objects.get_or_create(
                 examination=exam,
                 subject=sub_cs301,
                 student=student,
                 defaults={
-                    'examiner': examiner,
+                    'examiner': examiner_user,
                     'assigned_by': admin_user,
                     'evaluation_status': ScriptAssignment.Status.PENDING,
                 }
@@ -244,7 +242,7 @@ class Command(BaseCommand):
 
                 EvaluationAuditLog.objects.create(
                     script_assignment=assignment,
-                    performed_by=examiner,
+                    performed_by=examiner_user,
                     action=EvaluationAuditLog.Action.SUBMITTED,
                     remarks=f"Valuation completed. LOT: {lot_total}, MOT: {mot_total}, HOT: {hot_total}, Grand: {grand_total}"
                 )
@@ -265,19 +263,19 @@ class Command(BaseCommand):
 
                 EvaluationAuditLog.objects.create(
                     script_assignment=assignment,
-                    performed_by=examiner,
+                    performed_by=examiner_user,
                     action=EvaluationAuditLog.Action.DRAFT_SAVED,
                     remarks=f"Partial draft evaluation saved. LOT so far: {lot_total}"
                 )
 
-        # Assign CS302 scripts to examiner2
+        # Assign CS302 scripts to the seeded examiner
         for student in students[8:]:
             assignment, a_created = ScriptAssignment.objects.get_or_create(
                 examination=exam,
                 subject=sub_cs302,
                 student=student,
                 defaults={
-                    'examiner': examiners['examiner2'],
+                    'examiner': examiner_user,
                     'assigned_by': admin_user,
                     'evaluation_status': ScriptAssignment.Status.PENDING,
                 }

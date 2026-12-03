@@ -118,12 +118,28 @@ def generate_answer_script_pdf(assignment):
     c.drawString(55 + col_w * 2 + 10, table_top - 17, "Max Marks")
     c.drawString(55 + col_w * 3 + 10, table_top - 17, "Marks Awarded")
 
-    # Table rows
-    rows = [
-        ("Part A: Lower Order (LOT)", "Q1 - Q20", "20.00"),
-        ("Part B: Middle Order (MOT)", "Q21 - Q27", "70.00"),
-        ("Part C: Higher Order (HOT)", "Q28", "10.00"),
+    # Table rows derived dynamically from subject's configured questions
+    questions = list(subject.questions.all().order_by('display_order', 'id'))
+    category_meta = [
+        ("Part A: Lower Order (LOT)", "LOT"),
+        ("Part B: Middle Order (MOT)", "MOT"),
+        ("Part C: Higher Order (HOT)", "HOT"),
     ]
+    rows = []
+    for label, cat_code in category_meta:
+        cat_qs = [q for q in questions if q.category == cat_code]
+        if cat_qs:
+            q_range = (
+                f"{cat_qs[0].question_number} - {cat_qs[-1].question_number}"
+                if len(cat_qs) > 1
+                else cat_qs[0].question_number
+            )
+            max_m = f"{sum(q.maximum_marks for q in cat_qs):.2f}"
+        else:
+            q_range = "None"
+            max_m = "0.00"
+        rows.append((label, q_range, max_m))
+
     cur_y = table_top - 25
     for cat, q_range, max_m in rows:
         c.rect(55, cur_y - 25, width - 110, 25, fill=0, stroke=1)
@@ -139,7 +155,8 @@ def generate_answer_script_pdf(assignment):
     c.setFont("Helvetica-Bold", 10)
     c.setFillColor(colors.HexColor('#0f172a'))
     c.drawString(65, cur_y - 17, "GRAND TOTAL")
-    c.drawString(55 + col_w + 10, cur_y - 17, "All Parts (Q1 - Q28)")
+    total_range = f"All Parts ({len(questions)} Qs)" if questions else "All Parts"
+    c.drawString(55 + col_w + 10, cur_y - 17, total_range)
     c.drawString(55 + col_w * 2 + 10, cur_y - 17, str(subject.maximum_total_marks))
     cur_y -= 25
 

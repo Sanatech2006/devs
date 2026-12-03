@@ -2,11 +2,8 @@ from django import forms
 from django.contrib.auth import authenticate
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
-from .models import User, StaffProfile
-
-
-INPUT_CLASS = 'w-full px-4 py-2.5 rounded-2xl border border-stone-200 bg-stone-50/50 hover:bg-white text-sm font-medium text-slate-800 placeholder-slate-400 focus:bg-white focus:border-brand-600 focus:ring-4 focus:ring-brand-500/10 outline-none transition shadow-xs'
-CHECKBOX_CLASS = 'w-4 h-4 text-brand-600 rounded border-stone-300 focus:ring-brand-500'
+from core.forms import CHECKBOX_CLASS, INPUT_CLASS, BaseSpreadsheetUploadForm
+from .models import StaffProfile, User
 
 
 class LoginForm(forms.Form):
@@ -42,7 +39,7 @@ class LoginForm(forms.Form):
         return getattr(self, 'user', None)
 
 
-class StaffBulkUploadForm(forms.Form):
+class StaffBulkUploadForm(BaseSpreadsheetUploadForm):
     file = forms.FileField(
         label="Faculty Roster Excel File (.xlsx)",
         widget=forms.FileInput(attrs={
@@ -53,23 +50,13 @@ class StaffBulkUploadForm(forms.Form):
         help_text="Select a Microsoft Excel (.xlsx, .xls) or .csv file containing faculty registration records (Max 10MB)."
     )
 
-    def clean_file(self):
-        uploaded_file = self.cleaned_data.get('file')
-        if uploaded_file:
-            ext = uploaded_file.name.lower().split('.')[-1]
-            if ext not in ['xlsx', 'xls', 'csv']:
-                raise forms.ValidationError("Invalid file format. Only Excel (.xlsx, .xls) and CSV (.csv) files are accepted.")
-            if uploaded_file.size > 10 * 1024 * 1024:
-                raise forms.ValidationError("File size exceeds 10MB limit.")
-        return uploaded_file
-
 
 class StaffCreationForm(forms.Form):
     username = forms.CharField(
         max_length=150,
         widget=forms.TextInput(attrs={
             'class': INPUT_CLASS,
-            'placeholder': 'e.g. jsmith',
+            'placeholder': 'e.g. faculty_username',
         })
     )
     email = forms.EmailField(
@@ -95,7 +82,7 @@ class StaffCreationForm(forms.Form):
         max_length=150,
         widget=forms.TextInput(attrs={
             'class': INPUT_CLASS,
-            'placeholder': 'e.g. Dr. John Smith',
+            'placeholder': 'e.g. Full Name with Title',
         })
     )
     department = forms.CharField(

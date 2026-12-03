@@ -74,7 +74,8 @@ class ScriptAssignment(models.Model):
     evaluation_status = models.CharField(
         max_length=20,
         choices=Status.choices,
-        default=Status.PENDING
+        default=Status.PENDING,
+        db_index=True
     )
     assigned_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -207,7 +208,7 @@ class EvaluationAuditLog(models.Model):
     )
     action = models.CharField(max_length=50, choices=Action.choices)
     remarks = models.TextField(blank=True, null=True)
-    timestamp = models.DateTimeField(auto_now_add=True)
+    timestamp = models.DateTimeField(auto_now_add=True, db_index=True)
 
     class Meta:
         db_table = 'audit_log'

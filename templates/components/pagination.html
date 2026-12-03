@@ -1,0 +1,20 @@
+{% load core_extras %}
+{% if page_obj.has_other_pages %}
+<div class="px-6 py-4 bg-stone-50/70 border-t border-stone-100 flex items-center justify-between">
+    <span class="text-xs text-slate-500 font-medium">
+        Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }} ({{ page_obj.paginator.count }} {{ total_label|default:"records" }})
+    </span>
+    <div class="flex space-x-2">
+        {% if page_obj.has_previous %}
+        <a href="?{% query_transform page=page_obj.previous_page_number %}" class="btn-pill-secondary text-xs py-1 px-3">
+            &larr; Previous
+        </a>
+        {% endif %}
+        {% if page_obj.has_next %}
+        <a href="?{% query_transform page=page_obj.next_page_number %}" class="btn-pill-secondary text-xs py-1 px-3">
+            Next &rarr;
+        </a>
+        {% endif %}
+    </div>
+</div>
+{% endif %}

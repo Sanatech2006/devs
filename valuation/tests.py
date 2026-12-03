@@ -733,3 +733,98 @@ class DEVSSystemTests(TestCase):
         self.assertTrue(any("missing required columns" in m for m in messages_list))
         self.assertIsNone(res.context['preview_rows'])
 
+    def test_rejected_final_submit_does_not_commit_marks_atomically(self):
+        """If final submission exceeds subject maximum_total_marks, zero marks are committed."""
+        q1 = Question.objects.create(
+            subject=self.sub_cs301,
+            question_number='Q_MAX',
+            category=Question.Category.HOT,
+            maximum_marks=Decimal('120.00'),
+            display_order=1,
+        )
+        assignment = ScriptAssignment.objects.create(
+            examination=self.exam,
+            subject=self.sub_cs301,
+            student=self.student1,
+            examiner=self.examiner1,
+            answer_script_pdf='answer_scripts/2026/11/test1.pdf',
+        )
+        self.client.login(username='examiner_one', password='testpassword')
+        response = self.client.post(
+            reverse('valuation:marks_entry', args=[assignment.id]),
+            {'action': 'submit_final', f'marks_{q1.id}': '110.00'},
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertFalse(StudentMark.objects.filter(script_assignment=assignment).exists())
+        assignment.refresh_from_db()
+        self.assertEqual(assignment.evaluation_status, ScriptAssignment.Status.PENDING)
+
+    def test_marks_entry_ajax_validation_error_returns_400_json(self):
+        """AJAX draft save with invalid negative marks returns structured 400 JSON errors."""
+        q1 = Question.objects.create(
+            subject=self.sub_cs301,
+            question_number='Q_AJAX',
+            category=Question.Category.LOT,
+            maximum_marks=Decimal('10.00'),
+            display_order=1,
+        )
+        assignment = ScriptAssignment.objects.create(
+            examination=self.exam,
+            subject=self.sub_cs301,
+            student=self.student1,
+            examiner=self.examiner1,
+            answer_script_pdf='answer_scripts/2026/11/test1.pdf',
+        )
+        self.client.login(username='examiner_one', password='testpassword')
+        response = self.client.post(
+            reverse('valuation:marks_entry', args=[assignment.id]),
+            {'action': 'save_draft', f'marks_{q1.id}': '-5'},
+            HTTP_X_REQUESTED_WITH='XMLHttpRequest',
+        )
+        self.assertEqual(response.status_code, 400)
+        payload = response.json()
+        self.assertFalse(payload['success'])
+        self.assertIn(str(q1.id), payload['errors'])
+
+    def test_bulk_upload_scripts_blocks_locked_and_invalid_magic_bytes(self):
+        """Bulk script upload skips locked SUBMITTED scripts and rejects disguised non-PDF files."""
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        self.client.login(username='admin_test', password='adminpassword')
+        locked_assignment = ScriptAssignment.objects.create(
+            examination=self.exam,
+            subject=self.sub_cs301,
+            student=self.student1,
+            examiner=self.examiner1,
+            evaluation_status=ScriptAssignment.Status.SUBMITTED,
+            submitted_at=timezone.now(),
+        )
+        valid_pdf_for_locked = SimpleUploadedFile(
+            f"{self.student1.register_number}.pdf",
+            b"%PDF-1.4 valid header",
+            content_type="application/pdf",
+        )
+        fake_pdf = SimpleUploadedFile(
+            f"{self.student2.register_number}.pdf",
+            b"NOT_A_PDF_PAYLOAD",
+            content_type="application/pdf",
+        )
+        res = self.client.post(
+            reverse('valuation:bulk_upload_scripts'),
+            {
+                'examination': self.exam.id,
+                'subject': self.sub_cs301.id,
+                'examiner': self.examiner1.id,
+                'pdf_files': [valid_pdf_for_locked, fake_pdf],
+            },
+        )
+        self.assertEqual(res.status_code, 200)
+        locked_assignment.refresh_from_db()
+        self.assertFalse(bool(locked_assignment.answer_script_pdf))
+        self.assertFalse(
+            ScriptAssignment.objects.filter(
+                examination=self.exam, subject=self.sub_cs301, student=self.student2
+            ).exists()
+        )
+
+

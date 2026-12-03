@@ -290,8 +290,8 @@ cred_table = doc.add_table(rows=3, cols=3)
 cred_widths = [1.8, 1.8, 2.9]
 cred_data = [
     ("Default Role", "Username", "Initial Password & Notes"),
-    ("System Administrator", "admin", "admin123 (Full control across all academic modules)"),
-    ("Faculty Examiner", "examiner1 / examiner2", "exam123 (Restricted to assigned student answer scripts)"),
+    ("System Administrator", "admin", "jmc (Full control across all academic modules)"),
+    ("Faculty Examiner", "examiner", "jmc (Restricted to assigned student answer scripts)"),
 ]
 for r_idx, (c1, c2, c3) in enumerate(cred_data):
     cred_table.cell(r_idx, 0).paragraphs[0].add_run(c1)
@@ -389,7 +389,7 @@ field_widths = [1.5, 1.1, 1.9, 2.0]
 field_data = [
     ("Field Name", "Required?", "Accepted Header Variations", "Format Rules & Examples"),
     ("Register Number", "MANDATORY", "register_number, reg_no, roll_no, admission_no", "Unique alphanumeric student identifier (e.g. 714021104001). Cannot be blank."),
-    ("Student Name", "MANDATORY", "student_name, name, candidate_name", "Full name of the student (e.g. Aarav Sharma). Max 150 characters."),
+    ("Student Name", "MANDATORY", "student_name, name, candidate_name", "Full name of the student (e.g. Student Name 1). Max 150 characters."),
     ("Department", "MANDATORY", "department, dept, branch", "College department name (e.g. Computer Science and Engineering)."),
     ("Course", "MANDATORY", "course, degree, program, programme", "Degree program (e.g. B.E. Computer Science and Engineering)."),
     ("Year", "OPTIONAL", "year, study_year", "Numeric year of study: 1, 2, 3, 4, or 5. Defaults to 1 if omitted."),
@@ -483,11 +483,11 @@ staff_field_table = doc.add_table(rows=9, cols=3)
 staff_field_widths = [1.8, 1.2, 3.5]
 staff_field_data = [
     ("Form Field", "Required?", "Description & Constraints"),
-    ("Username", "MANDATORY", "Unique institutional portal sign-in handle (e.g. rkumar). Max 150 chars."),
-    ("Email Address", "MANDATORY", "Official institutional email address (e.g. rkumar@college.edu)."),
+    ("Username", "MANDATORY", "Unique institutional portal sign-in handle (e.g. faculty.cse101). Max 150 chars."),
+    ("Email Address", "MANDATORY", "Official institutional email address (e.g. faculty.cse101@college.edu)."),
     ("Password", "MANDATORY", "Sign-in password. Minimum 6 characters (enforces standard Django password security)."),
     ("Staff ID", "MANDATORY", "Unique institutional employee code (e.g. STF-CSE-001). Cannot be duplicated."),
-    ("Staff Name", "MANDATORY", "Full academic name with salutation (e.g. Dr. Rajesh Kumar)."),
+    ("Staff Name", "MANDATORY", "Full academic name with salutation (e.g. Faculty Member 1)."),
     ("Department", "MANDATORY", "Faculty department (e.g. Computer Science and Engineering)."),
     ("Designation", "MANDATORY", "Academic rank (e.g. Professor, Associate Professor, Assistant Professor)."),
     ("Phone Number", "OPTIONAL", "Contact mobile number (e.g. +91 9876543210)."),

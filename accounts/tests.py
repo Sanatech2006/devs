@@ -18,15 +18,15 @@ class StaffManagementTests(TestCase):
             role=User.Role.ADMIN
         )
         self.examiner = User.objects.create_user(
-            username='staff_john',
-            email='john@test.edu',
+            username='staff_test_01',
+            email='staff01@test.edu',
             password='initialpassword123',
             role=User.Role.EXAMINER
         )
         self.profile = StaffProfile.objects.create(
             user=self.examiner,
-            staff_id='STF-JOHN-01',
-            staff_name='Dr. John Doe',
+            staff_id='STF-TEST-01',
+            staff_name='Test Faculty One',
             department='Computer Science',
             designation='Associate Professor'
         )
@@ -37,11 +37,11 @@ class StaffManagementTests(TestCase):
         """Staff profile can be updated with valid email and details."""
         form = StaffUpdateForm(
             data={
-                'staff_name': 'Dr. Johnathan Doe',
+                'staff_name': 'Test Faculty Updated',
                 'department': 'Information Technology',
                 'designation': 'Professor',
                 'phone_number': '9876543210',
-                'email': 'johnathan.doe@test.edu',
+                'email': 'staff.updated@test.edu',
                 'is_active': True,
                 'new_password': '',
             },
@@ -49,9 +49,9 @@ class StaffManagementTests(TestCase):
         )
         self.assertTrue(form.is_valid())
         updated_profile = form.save()
-        self.assertEqual(updated_profile.staff_name, 'Dr. Johnathan Doe')
+        self.assertEqual(updated_profile.staff_name, 'Test Faculty Updated')
         self.assertEqual(updated_profile.department, 'Information Technology')
-        self.assertEqual(updated_profile.user.email, 'johnathan.doe@test.edu')
+        self.assertEqual(updated_profile.user.email, 'staff.updated@test.edu')
 
     def test_staff_update_form_duplicate_email_rejected(self):
         """Staff update form rejects an email already belonging to another user."""
@@ -63,7 +63,7 @@ class StaffManagementTests(TestCase):
         )
         form = StaffUpdateForm(
             data={
-                'staff_name': 'Dr. John Doe',
+                'staff_name': 'Test Faculty One',
                 'department': 'Computer Science',
                 'designation': 'Associate Professor',
                 'phone_number': '',
@@ -81,11 +81,11 @@ class StaffManagementTests(TestCase):
         """Weak new_password in StaffUpdateForm is rejected in form clean without 500 error."""
         form = StaffUpdateForm(
             data={
-                'staff_name': 'Dr. John Doe',
+                'staff_name': 'Test Faculty One',
                 'department': 'Computer Science',
                 'designation': 'Associate Professor',
                 'phone_number': '',
-                'email': 'john@test.edu',
+                'email': 'staff01@test.edu',
                 'is_active': True,
                 'new_password': '123',  # too short / weak
             },
@@ -112,7 +112,7 @@ class StaffManagementTests(TestCase):
         wb = openpyxl.Workbook()
         ws = wb.active
         ws.append(["Staff ID", "Staff Name", "Department", "Designation", "Username", "Email", "Phone Number", "Initial Password"])
-        ws.append(["STF-TEST-201", "Dr. Meera Patel", "Biotechnology", "Assistant Professor", "meera.patel", "meera@college.edu", "+91 9123456789", "Faculty@Devs2026"])
+        ws.append(["STF-TEST-201", "Faculty Test 201", "Biotechnology", "Assistant Professor", "faculty.test201", "faculty201@college.edu", "+91 9123456789", "Faculty@Devs2026"])
 
         out = io.BytesIO()
         wb.save(out)
@@ -125,13 +125,13 @@ class StaffManagementTests(TestCase):
         self.assertEqual(res_upload.status_code, 200)
         self.assertTrue(res_upload.context['can_confirm'])
         self.assertEqual(res_upload.context['summary']['valid_count'], 1)
-        self.assertFalse(User.objects.filter(username='meera.patel').exists())
+        self.assertFalse(User.objects.filter(username='faculty.test201').exists())
 
         # Step 2: Confirm
         res_confirm = self.client.post(reverse('accounts:staff_bulk_confirm'))
         self.assertEqual(res_confirm.status_code, 302)
-        self.assertTrue(User.objects.filter(username='meera.patel').exists())
-        user = User.objects.get(username='meera.patel')
+        self.assertTrue(User.objects.filter(username='faculty.test201').exists())
+        user = User.objects.get(username='faculty.test201')
         self.assertEqual(user.role, User.Role.EXAMINER)
         self.assertTrue(StaffProfile.objects.filter(user=user, staff_id='STF-TEST-201').exists())
 
@@ -140,8 +140,8 @@ class StaffManagementTests(TestCase):
         wb = openpyxl.Workbook()
         ws = wb.active
         ws.append(["Staff ID", "Staff Name", "Department", "Designation", "Username", "Email", "Phone Number", "Initial Password"])
-        # Duplicate Staff ID with self.profile (STF-JOHN-01)
-        ws.append(["STF-JOHN-01", "Duplicate Faculty", "CSE", "Prof", "dup_user", "dup@college.edu", "9999999999", "Pass123"])
+        # Duplicate Staff ID with self.profile (STF-TEST-01)
+        ws.append(["STF-TEST-01", "Duplicate Faculty", "CSE", "Prof", "dup_user", "dup@college.edu", "9999999999", "Pass123"])
         # Password too short
         ws.append(["STF-SHORT-02", "Short Pass Faculty", "CSE", "Prof", "short_user", "short@college.edu", "9999999999", "123"])
 
@@ -157,25 +157,117 @@ class StaffManagementTests(TestCase):
 
 
 class UserSeederTests(TestCase):
-    def test_seed_users_command_idempotent(self):
-        """seed_users can be executed multiple times safely without producing duplicate users or errors."""
+    def test_seed_users_command_idempotent_and_credentials(self):
+        """seed_users creates exactly admin/jmc and examiner/jmc idempotently with hashed passwords and login support."""
         out = io.StringIO()
         call_command('seed_users', stdout=out)
         output1 = out.getvalue()
         self.assertIn('DEVS User Management seeder completed successfully', output1)
 
-        # Count users
-        admin_count1 = User.objects.filter(username='admin').count()
-        examiner_count1 = User.objects.filter(role=User.Role.EXAMINER).count()
-        self.assertEqual(admin_count1, 1)
+        self.assertEqual(User.objects.count(), 2)
+        admin_user = User.objects.get(username='admin')
+        examiner_user = User.objects.get(username='examiner')
 
-        # Run second time
+        self.assertEqual(admin_user.role, User.Role.ADMIN)
+        self.assertTrue(admin_user.is_admin)
+        self.assertTrue(admin_user.is_superuser)
+        self.assertNotEqual(admin_user.password, 'jmc')
+        self.assertTrue(admin_user.check_password('jmc'))
+
+        self.assertEqual(examiner_user.role, User.Role.EXAMINER)
+        self.assertTrue(examiner_user.is_examiner)
+        self.assertFalse(examiner_user.is_admin)
+        self.assertNotEqual(examiner_user.password, 'jmc')
+        self.assertTrue(examiner_user.check_password('jmc'))
+
+        # Verify both accounts can log in through the login view and have expected permissions
+        admin_client = Client()
+        res_admin_login = admin_client.post(
+            reverse('accounts:login'),
+            {'username': 'admin', 'password': 'jmc'},
+            follow=True,
+        )
+        self.assertEqual(res_admin_login.status_code, 200)
+        self.assertRedirects(res_admin_login, reverse('reports:admin_dashboard'))
+
+        examiner_client = Client()
+        res_examiner_login = examiner_client.post(
+            reverse('accounts:login'),
+            {'username': 'examiner', 'password': 'jmc'},
+            follow=True,
+        )
+        self.assertEqual(res_examiner_login.status_code, 200)
+        self.assertRedirects(res_examiner_login, reverse('valuation:examiner_dashboard'))
+
+        # Examiner is blocked from admin-only views
+        res_examiner_admin = examiner_client.get(reverse('reports:admin_dashboard'))
+        self.assertRedirects(res_examiner_admin, reverse('valuation:examiner_dashboard'))
+
+        # Run second time to confirm no duplicates are created
         out2 = io.StringIO()
         call_command('seed_users', stdout=out2)
         output2 = out2.getvalue()
         self.assertIn('DEVS User Management seeder completed successfully without duplicates', output2)
+        self.assertEqual(User.objects.count(), 2)
+        self.assertEqual(User.objects.filter(username='admin').count(), 1)
+        self.assertEqual(User.objects.filter(username='examiner').count(), 1)
 
-        admin_count2 = User.objects.filter(username='admin').count()
-        examiner_count2 = User.objects.filter(role=User.Role.EXAMINER).count()
-        self.assertEqual(admin_count1, admin_count2)
-        self.assertEqual(examiner_count1, examiner_count2)
+    def test_seed_devs_command_idempotent(self):
+        """seed_devs seeds academic data idempotently using only admin and examiner."""
+        out = io.StringIO()
+        call_command('seed_devs', stdout=out)
+        self.assertIn('Successfully seeded DEVS database', out.getvalue())
+        self.assertEqual(User.objects.count(), 2)
+
+        # Second run does not create duplicate users
+        out2 = io.StringIO()
+        call_command('seed_devs', stdout=out2)
+        self.assertEqual(User.objects.count(), 2)
+
+
+class AccountSecurityTests(TestCase):
+    def setUp(self):
+        self.admin = User.objects.create_superuser(
+            username='sec_admin',
+            email='sec_admin@test.edu',
+            password='StrongAdminPass@123',
+            role=User.Role.ADMIN,
+        )
+        self.examiner = User.objects.create_user(
+            username='sec_examiner',
+            email='sec_examiner@test.edu',
+            password='StrongExaminerPass@123',
+            role=User.Role.EXAMINER,
+        )
+        self.profile = StaffProfile.objects.create(
+            user=self.examiner,
+            staff_id='STF-SEC-01',
+            staff_name='Dr. Security Test',
+            department='CSE',
+            designation='Professor',
+        )
+        self.client = Client()
+
+    def test_is_staff_property_matches_admin_privileges(self):
+        self.assertTrue(self.admin.is_staff)
+        self.assertFalse(self.examiner.is_staff)
+
+    def test_logout_and_toggle_status_require_post(self):
+        self.client.login(username='sec_admin', password='StrongAdminPass@123')
+
+        res_get_toggle = self.client.get(reverse('accounts:staff_toggle_status', args=[self.profile.pk]))
+        self.assertEqual(res_get_toggle.status_code, 405)
+        self.examiner.refresh_from_db()
+        self.assertTrue(self.examiner.is_active)
+
+        res_post_toggle = self.client.post(reverse('accounts:staff_toggle_status', args=[self.profile.pk]))
+        self.assertEqual(res_post_toggle.status_code, 302)
+        self.examiner.refresh_from_db()
+        self.assertFalse(self.examiner.is_active)
+
+        res_get_logout = self.client.get(reverse('accounts:logout'))
+        self.assertEqual(res_get_logout.status_code, 405)
+
+        res_post_logout = self.client.post(reverse('accounts:logout'))
+        self.assertEqual(res_post_logout.status_code, 302)
+
