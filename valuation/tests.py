@@ -5,7 +5,7 @@ from django.test import Client, TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from academics.models import Examination, Student, Subject
+from academics.models import Course, Examination, Student
 from accounts.models import StaffProfile, User
 from valuation.models import EvaluationAuditLog, EvaluationSummary, Question, ScriptAssignment, StudentMark
 
@@ -60,21 +60,23 @@ class DEVSSystemTests(TestCase):
             status=Examination.Status.ACTIVE
         )
 
-        # 4. Create Subjects
-        self.sub_cs301 = Subject.objects.create(
-            subject_code='CS301',
-            subject_name='Database Management Systems',
+        # 4. Create Courses
+        self.course_cs301 = Course.objects.create(
+            course_code='CS301',
+            course_name='Database Management Systems',
             department='Computer Science',
             semester=5,
-            maximum_total_marks=Decimal('100.00')
+            maximum_total_marks=Decimal('100.00'),
+            number_of_answer_scripts=60,
         )
 
-        self.sub_cs302 = Subject.objects.create(
-            subject_code='CS302',
-            subject_name='Operating Systems',
+        self.course_cs302 = Course.objects.create(
+            course_code='CS302',
+            course_name='Operating Systems',
             department='Computer Science',
             semester=5,
-            maximum_total_marks=Decimal('100.00')
+            maximum_total_marks=Decimal('100.00'),
+            number_of_answer_scripts=55,
         )
 
         # 5. Create Students
@@ -129,8 +131,8 @@ class DEVSSystemTests(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertTrue(Student.objects.filter(register_number='REG9999').exists())
 
-    def test_admin_can_create_examinations_and_subjects(self):
-        """Admin can create examinations and subjects."""
+    def test_admin_can_create_examinations_and_courses(self):
+        """Admin can create examinations and courses."""
         self.client.login(username='admin_test', password='adminpassword')
         
         # Test Exam Creation
@@ -146,31 +148,33 @@ class DEVSSystemTests(TestCase):
         self.assertEqual(res_exam.status_code, 302)
         self.assertTrue(Examination.objects.filter(examination_name='Mid-Term Nov 2026').exists())
 
-        # Test Subject Creation
-        res_sub = self.client.post(reverse('academics:subject_create'), {
-            'subject_code': 'CS999',
-            'subject_name': 'Artificial Intelligence',
+        # Test Course Creation
+        res_course = self.client.post(reverse('academics:course_create'), {
+            'course_code': 'CS999',
+            'course_name': 'Artificial Intelligence',
             'department': 'Computer Science',
             'semester': 6,
             'maximum_total_marks': 100.0,
-            'packet_number': 105
+            'packet_number': 105,
+            'number_of_answer_scripts': 45,
         })
-        self.assertEqual(res_sub.status_code, 302)
-        sub_cs999 = Subject.objects.get(subject_code='CS999')
-        self.assertEqual(sub_cs999.questions.count(), 28)
-        self.assertEqual(sub_cs999.questions.filter(category=Question.Category.LOT, maximum_marks=Decimal('1.00')).count(), 15)
-        self.assertEqual(sub_cs999.questions.filter(category=Question.Category.LOT, maximum_marks=Decimal('2.00')).count(), 5)
-        self.assertEqual(sub_cs999.questions.filter(category=Question.Category.MOT, maximum_marks=Decimal('4.00')).count(), 5)
-        self.assertEqual(sub_cs999.questions.filter(category=Question.Category.MOT, maximum_marks=Decimal('10.00')).count(), 2)
-        self.assertEqual(sub_cs999.questions.filter(category=Question.Category.HOT, maximum_marks=Decimal('10.00')).count(), 1)
-        self.assertEqual(sum(q.maximum_marks for q in sub_cs999.questions.all()), Decimal('75.00'))
+        self.assertEqual(res_course.status_code, 302)
+        course_cs999 = Course.objects.get(course_code='CS999')
+        self.assertEqual(course_cs999.number_of_answer_scripts, 45)
+        self.assertEqual(course_cs999.questions.count(), 28)
+        self.assertEqual(course_cs999.questions.filter(category=Question.Category.LOT, maximum_marks=Decimal('1.00')).count(), 15)
+        self.assertEqual(course_cs999.questions.filter(category=Question.Category.LOT, maximum_marks=Decimal('2.00')).count(), 5)
+        self.assertEqual(course_cs999.questions.filter(category=Question.Category.MOT, maximum_marks=Decimal('4.00')).count(), 5)
+        self.assertEqual(course_cs999.questions.filter(category=Question.Category.MOT, maximum_marks=Decimal('10.00')).count(), 2)
+        self.assertEqual(course_cs999.questions.filter(category=Question.Category.HOT, maximum_marks=Decimal('10.00')).count(), 1)
+        self.assertEqual(sum(q.maximum_marks for q in course_cs999.questions.all()), Decimal('75.00'))
 
-    def test_different_subjects_have_different_question_patterns(self):
-        """Different subjects can have different question patterns and question counts."""
+    def test_different_courses_have_different_question_patterns(self):
+        """Different courses can have different question patterns and question counts."""
         # CS301 Pattern: 20 LOT (1 mark), 7 MOT (10 marks), 1 HOT (10 marks) = 28 questions
         for i in range(1, 21):
             Question.objects.create(
-                subject=self.sub_cs301,
+                course=self.course_cs301,
                 question_number=f"Q{i}",
                 category=Question.Category.LOT,
                 maximum_marks=Decimal('1.00'),
@@ -178,14 +182,14 @@ class DEVSSystemTests(TestCase):
             )
         for i in range(21, 28):
             Question.objects.create(
-                subject=self.sub_cs301,
+                course=self.course_cs301,
                 question_number=f"Q{i}",
                 category=Question.Category.MOT,
                 maximum_marks=Decimal('10.00'),
                 display_order=i
             )
         Question.objects.create(
-            subject=self.sub_cs301,
+            course=self.course_cs301,
             question_number="Q28",
             category=Question.Category.HOT,
             maximum_marks=Decimal('10.00'),
@@ -195,7 +199,7 @@ class DEVSSystemTests(TestCase):
         # CS302 Pattern: 10 LOT (2 marks), 5 MOT (10 marks), 3 HOT (10 marks) = 18 questions
         for i in range(1, 11):
             Question.objects.create(
-                subject=self.sub_cs302,
+                course=self.course_cs302,
                 question_number=f"Q{i}",
                 category=Question.Category.LOT,
                 maximum_marks=Decimal('2.00'),
@@ -203,7 +207,7 @@ class DEVSSystemTests(TestCase):
             )
         for i in range(11, 16):
             Question.objects.create(
-                subject=self.sub_cs302,
+                course=self.course_cs302,
                 question_number=f"Q{i}",
                 category=Question.Category.MOT,
                 maximum_marks=Decimal('10.00'),
@@ -211,34 +215,34 @@ class DEVSSystemTests(TestCase):
             )
         for i in range(16, 19):
             Question.objects.create(
-                subject=self.sub_cs302,
+                course=self.course_cs302,
                 question_number=f"Q{i}",
                 category=Question.Category.HOT,
                 maximum_marks=Decimal('10.00'),
                 display_order=i
             )
 
-        self.assertEqual(self.sub_cs301.questions.count(), 28)
-        self.assertEqual(self.sub_cs302.questions.count(), 18)
-        self.assertEqual(self.sub_cs301.questions.filter(category='LOT').count(), 20)
-        self.assertEqual(self.sub_cs302.questions.filter(category='LOT').count(), 10)
+        self.assertEqual(self.course_cs301.questions.count(), 28)
+        self.assertEqual(self.course_cs302.questions.count(), 18)
+        self.assertEqual(self.course_cs301.questions.filter(category='LOT').count(), 20)
+        self.assertEqual(self.course_cs302.questions.filter(category='LOT').count(), 10)
 
     def test_admin_can_assign_scripts_and_prevent_duplicates(self):
         """Admin can assign scripts to examiners and duplicate assignments are prevented."""
         assignment = ScriptAssignment.objects.create(
             examination=self.exam,
-            subject=self.sub_cs301,
+            course=self.course_cs301,
             student=self.student1,
             examiner=self.examiner1,
             assigned_by=self.admin
         )
         self.assertEqual(assignment.evaluation_status, ScriptAssignment.Status.PENDING)
 
-        # Duplicate assignment attempt for same exam, subject, and student must raise IntegrityError
+        # Duplicate assignment attempt for same exam, course, and student must raise IntegrityError
         with self.assertRaises(IntegrityError):
             ScriptAssignment.objects.create(
                 examination=self.exam,
-                subject=self.sub_cs301,
+                course=self.course_cs301,
                 student=self.student1,
                 examiner=self.examiner2,
                 assigned_by=self.admin
@@ -248,14 +252,14 @@ class DEVSSystemTests(TestCase):
         """Examiners only see their own assignments and cannot access other examiners' assignments."""
         assignment1 = ScriptAssignment.objects.create(
             examination=self.exam,
-            subject=self.sub_cs301,
+            course=self.course_cs301,
             student=self.student1,
             examiner=self.examiner1,
             answer_script_pdf='answer_scripts/2026/11/test1.pdf'
         )
         assignment2 = ScriptAssignment.objects.create(
             examination=self.exam,
-            subject=self.sub_cs301,
+            course=self.course_cs301,
             student=self.student2,
             examiner=self.examiner2,
             answer_script_pdf='answer_scripts/2026/11/test2.pdf'
@@ -276,21 +280,21 @@ class DEVSSystemTests(TestCase):
         """Test LOT, MOT, HOT totals, grand total, and invalid marks rejection."""
         # Setup questions for CS301
         q_lot = Question.objects.create(
-            subject=self.sub_cs301,
+            course=self.course_cs301,
             question_number='Q1',
             category=Question.Category.LOT,
             maximum_marks=Decimal('5.00'),
             display_order=1
         )
         q_mot = Question.objects.create(
-            subject=self.sub_cs301,
+            course=self.course_cs301,
             question_number='Q2',
             category=Question.Category.MOT,
             maximum_marks=Decimal('15.00'),
             display_order=2
         )
         q_hot = Question.objects.create(
-            subject=self.sub_cs301,
+            course=self.course_cs301,
             question_number='Q3',
             category=Question.Category.HOT,
             maximum_marks=Decimal('20.00'),
@@ -299,7 +303,7 @@ class DEVSSystemTests(TestCase):
 
         assignment = ScriptAssignment.objects.create(
             examination=self.exam,
-            subject=self.sub_cs301,
+            course=self.course_cs301,
             student=self.student1,
             examiner=self.examiner1,
             answer_script_pdf='answer_scripts/2026/11/test1.pdf'
@@ -340,7 +344,7 @@ class DEVSSystemTests(TestCase):
     def test_draft_saving_and_editing(self):
         """Draft evaluations can be saved, edited, and don't lock the assignment."""
         q1 = Question.objects.create(
-            subject=self.sub_cs301,
+            course=self.course_cs301,
             question_number='Q1',
             category=Question.Category.LOT,
             maximum_marks=Decimal('10.00'),
@@ -349,7 +353,7 @@ class DEVSSystemTests(TestCase):
 
         assignment = ScriptAssignment.objects.create(
             examination=self.exam,
-            subject=self.sub_cs301,
+            course=self.course_cs301,
             student=self.student1,
             examiner=self.examiner1,
             answer_script_pdf='answer_scripts/2026/11/test1.pdf'
@@ -379,7 +383,7 @@ class DEVSSystemTests(TestCase):
     def test_submitted_evaluation_locked_from_examiner_modification(self):
         """Submitted evaluations cannot be modified by the examiner."""
         q1 = Question.objects.create(
-            subject=self.sub_cs301,
+            course=self.course_cs301,
             question_number='Q1',
             category=Question.Category.LOT,
             maximum_marks=Decimal('10.00'),
@@ -387,7 +391,7 @@ class DEVSSystemTests(TestCase):
         )
         assignment = ScriptAssignment.objects.create(
             examination=self.exam,
-            subject=self.sub_cs301,
+            course=self.course_cs301,
             student=self.student1,
             examiner=self.examiner1,
             evaluation_status=ScriptAssignment.Status.SUBMITTED,
@@ -409,7 +413,7 @@ class DEVSSystemTests(TestCase):
     def test_admin_can_reopen_evaluation(self):
         """Admin can reopen a submitted evaluation with audit log remarks."""
         q1 = Question.objects.create(
-            subject=self.sub_cs301,
+            course=self.course_cs301,
             question_number='Q1',
             category=Question.Category.LOT,
             maximum_marks=Decimal('10.00'),
@@ -417,7 +421,7 @@ class DEVSSystemTests(TestCase):
         )
         assignment = ScriptAssignment.objects.create(
             examination=self.exam,
-            subject=self.sub_cs301,
+            course=self.course_cs301,
             student=self.student1,
             examiner=self.examiner1,
             evaluation_status=ScriptAssignment.Status.SUBMITTED,
@@ -447,7 +451,7 @@ class DEVSSystemTests(TestCase):
     def test_duplicate_question_marks_prevented(self):
         """Duplicate question marks records for the same assignment and question are prevented."""
         q1 = Question.objects.create(
-            subject=self.sub_cs301,
+            course=self.course_cs301,
             question_number='Q1',
             category=Question.Category.LOT,
             maximum_marks=Decimal('10.00'),
@@ -455,7 +459,7 @@ class DEVSSystemTests(TestCase):
         )
         assignment = ScriptAssignment.objects.create(
             examination=self.exam,
-            subject=self.sub_cs301,
+            course=self.course_cs301,
             student=self.student1,
             examiner=self.examiner1,
             answer_script_pdf='answer_scripts/2026/11/test1.pdf'
@@ -488,7 +492,7 @@ class DEVSSystemTests(TestCase):
 
         assignment = ScriptAssignment.objects.create(
             examination=self.exam,
-            subject=self.sub_cs301,
+            course=self.course_cs301,
             student=self.student1,
             examiner=self.examiner1,
             answer_script_pdf='answer_scripts/2026/11/test1.pdf'
@@ -517,7 +521,7 @@ class DEVSSystemTests(TestCase):
         self.client.login(username='admin_test', password='adminpassword')
         assignment = ScriptAssignment.objects.create(
             examination=self.exam,
-            subject=self.sub_cs301,
+            course=self.course_cs301,
             student=self.student1,
             examiner=self.examiner1,
             evaluation_status=ScriptAssignment.Status.SUBMITTED,
@@ -534,11 +538,11 @@ class DEVSSystemTests(TestCase):
         assignment.refresh_from_db()
         self.assertFalse(bool(assignment.answer_script_pdf))
 
-    def test_cannot_submit_marks_exceeding_subject_maximum(self):
-        """Examiner cannot submit final marks where grand total exceeds subject maximum total marks."""
+    def test_cannot_submit_marks_exceeding_course_maximum(self):
+        """Examiner cannot submit final marks where grand total exceeds course maximum total marks."""
         # CS301 has maximum_total_marks = 100.00
         q1 = Question.objects.create(
-            subject=self.sub_cs301,
+            course=self.course_cs301,
             question_number='Q1',
             category=Question.Category.HOT,
             maximum_marks=Decimal('120.00'),
@@ -546,7 +550,7 @@ class DEVSSystemTests(TestCase):
         )
         assignment = ScriptAssignment.objects.create(
             examination=self.exam,
-            subject=self.sub_cs301,
+            course=self.course_cs301,
             student=self.student1,
             examiner=self.examiner1,
             answer_script_pdf='answer_scripts/2026/11/test1.pdf'
@@ -562,7 +566,7 @@ class DEVSSystemTests(TestCase):
         )
         self.assertEqual(response.status_code, 200)
         messages_list = [str(m) for m in response.context['messages']]
-        self.assertTrue(any("exceeds the subject's maximum configured marks" in m for m in messages_list))
+        self.assertTrue(any("exceeds the course's maximum configured marks" in m for m in messages_list))
         assignment.refresh_from_db()
         self.assertNotEqual(assignment.evaluation_status, ScriptAssignment.Status.SUBMITTED)
 
@@ -570,7 +574,7 @@ class DEVSSystemTests(TestCase):
         """Assignments without uploaded PDF scripts are excluded from examiner dashboard and marks entry."""
         unuploaded_assignment = ScriptAssignment.objects.create(
             examination=self.exam,
-            subject=self.sub_cs301,
+            course=self.course_cs301,
             student=self.student1,
             examiner=self.examiner1,
             answer_script_pdf=None
@@ -637,7 +641,7 @@ class DEVSSystemTests(TestCase):
         # 1. Create a valid test Excel workbook
         wb = openpyxl.Workbook()
         ws = wb.active
-        ws.append(['Subject Code', 'Question', 'Max Marks', 'Category'])
+        ws.append(['Course Code', 'Question', 'Max Marks', 'Category'])
         ws.append(['CS301', 'Q1', 2.0, 'lot'])  # case-insensitive test
         ws.append(['CS301', 'Q2', 5.0, 'MOT'])
         ws.append(['CS302', 'Q1', 10.0, 'Hot']) # case-insensitive test
@@ -670,20 +674,20 @@ class DEVSSystemTests(TestCase):
 
         # 4. Verify questions exist in DB with correct values
         self.assertEqual(Question.objects.count(), 3)
-        q1_cs301 = Question.objects.get(subject=self.sub_cs301, question_number='Q1')
+        q1_cs301 = Question.objects.get(course=self.course_cs301, question_number='Q1')
         self.assertEqual(q1_cs301.category, Question.Category.LOT)
         self.assertEqual(q1_cs301.maximum_marks, Decimal('2.00'))
 
-        q2_cs301 = Question.objects.get(subject=self.sub_cs301, question_number='Q2')
+        q2_cs301 = Question.objects.get(course=self.course_cs301, question_number='Q2')
         self.assertEqual(q2_cs301.category, Question.Category.MOT)
         self.assertEqual(q2_cs301.maximum_marks, Decimal('5.00'))
 
-        q1_cs302 = Question.objects.get(subject=self.sub_cs302, question_number='Q1')
+        q1_cs302 = Question.objects.get(course=self.course_cs302, question_number='Q1')
         self.assertEqual(q1_cs302.category, Question.Category.HOT)
         self.assertEqual(q1_cs302.maximum_marks, Decimal('10.00'))
 
     def test_question_bulk_upload_validation_errors_block_insertion(self):
-        """Errors in spreadsheet (missing fields, invalid category, non-existent subject, duplicates) block database insertion."""
+        """Errors in spreadsheet (missing fields, invalid category, non-existent course, duplicates) block database insertion."""
         import io
         import openpyxl
         from django.core.files.uploadedfile import SimpleUploadedFile
@@ -692,7 +696,7 @@ class DEVSSystemTests(TestCase):
 
         # Existing question in DB to test duplicate check
         Question.objects.create(
-            subject=self.sub_cs301,
+            course=self.course_cs301,
             question_number='Q_EXISTS',
             category=Question.Category.LOT,
             maximum_marks=Decimal('2.00')
@@ -700,8 +704,8 @@ class DEVSSystemTests(TestCase):
 
         wb = openpyxl.Workbook()
         ws = wb.active
-        ws.append(['Subject Code', 'Question', 'Max Marks', 'Category'])
-        ws.append(['NONEXISTENT', 'Q1', 2.0, 'LOT'])     # Invalid subject
+        ws.append(['Course Code', 'Question', 'Max Marks', 'Category'])
+        ws.append(['NONEXISTENT', 'Q1', 2.0, 'LOT'])     # Invalid course
         ws.append(['CS301', 'Q2', 2.0, 'INVALID_CAT'])   # Invalid category
         ws.append(['CS301', 'Q3', 0.1, 'LOT'])           # Max marks < 0.5
         ws.append(['CS301', 'Q_EXISTS', 2.0, 'LOT'])     # Already exists in DB
@@ -741,7 +745,7 @@ class DEVSSystemTests(TestCase):
         wb = openpyxl.Workbook()
         ws = wb.active
         # Missing 'Category'
-        ws.append(['Subject Code', 'Question', 'Max Marks'])
+        ws.append(['Course Code', 'Question', 'Max Marks'])
         ws.append(['CS301', 'Q1', 2.0])
         buf = io.BytesIO()
         wb.save(buf)
@@ -765,13 +769,13 @@ class DEVSSystemTests(TestCase):
         from valuation.services.default_pattern import apply_default_question_pattern
 
         self.client.login(username='admin_test', password='adminpassword')
-        apply_default_question_pattern(self.sub_cs301)
-        self.assertEqual(self.sub_cs301.questions.count(), 28)
+        apply_default_question_pattern(self.course_cs301)
+        self.assertEqual(self.course_cs301.questions.count(), 28)
 
         # Upload custom pattern replacing the default 28 questions for CS301
         wb = openpyxl.Workbook()
         ws = wb.active
-        ws.append(['Subject Code', 'Question', 'Max Marks', 'Category'])
+        ws.append(['Course Code', 'Question', 'Max Marks', 'Category'])
         ws.append(['CS301', 'Q1', 5.0, 'LOT'])
         ws.append(['CS301', 'Q2', 15.0, 'MOT'])
         ws.append(['CS301', 'Q3', 20.0, 'HOT'])
@@ -790,14 +794,14 @@ class DEVSSystemTests(TestCase):
 
         res_confirm = self.client.post(reverse('valuation:question_bulk_confirm'))
         self.assertEqual(res_confirm.status_code, 302)
-        self.assertEqual(self.sub_cs301.questions.count(), 3)
-        self.assertEqual(sum(q.maximum_marks for q in self.sub_cs301.questions.all()), Decimal('40.00'))
+        self.assertEqual(self.course_cs301.questions.count(), 3)
+        self.assertEqual(sum(q.maximum_marks for q in self.course_cs301.questions.all()), Decimal('40.00'))
 
         # Now record a StudentMark against CS301 and confirm Excel replacement is blocked
-        q1 = self.sub_cs301.questions.get(question_number='Q1')
+        q1 = self.course_cs301.questions.get(question_number='Q1')
         assignment = ScriptAssignment.objects.create(
             examination=self.exam,
-            subject=self.sub_cs301,
+            course=self.course_cs301,
             student=self.student1,
             examiner=self.examiner1,
             assigned_by=self.admin,
@@ -817,9 +821,9 @@ class DEVSSystemTests(TestCase):
         self.assertFalse(res_blocked.context['can_confirm'])
 
     def test_rejected_final_submit_does_not_commit_marks_atomically(self):
-        """If final submission exceeds subject maximum_total_marks, zero marks are committed."""
+        """If final submission exceeds course maximum_total_marks, zero marks are committed."""
         q1 = Question.objects.create(
-            subject=self.sub_cs301,
+            course=self.course_cs301,
             question_number='Q_MAX',
             category=Question.Category.HOT,
             maximum_marks=Decimal('120.00'),
@@ -827,7 +831,7 @@ class DEVSSystemTests(TestCase):
         )
         assignment = ScriptAssignment.objects.create(
             examination=self.exam,
-            subject=self.sub_cs301,
+            course=self.course_cs301,
             student=self.student1,
             examiner=self.examiner1,
             answer_script_pdf='answer_scripts/2026/11/test1.pdf',
@@ -845,7 +849,7 @@ class DEVSSystemTests(TestCase):
     def test_marks_entry_ajax_validation_error_returns_400_json(self):
         """AJAX draft save with invalid negative marks returns structured 400 JSON errors."""
         q1 = Question.objects.create(
-            subject=self.sub_cs301,
+            course=self.course_cs301,
             question_number='Q_AJAX',
             category=Question.Category.LOT,
             maximum_marks=Decimal('10.00'),
@@ -853,7 +857,7 @@ class DEVSSystemTests(TestCase):
         )
         assignment = ScriptAssignment.objects.create(
             examination=self.exam,
-            subject=self.sub_cs301,
+            course=self.course_cs301,
             student=self.student1,
             examiner=self.examiner1,
             answer_script_pdf='answer_scripts/2026/11/test1.pdf',
@@ -876,7 +880,7 @@ class DEVSSystemTests(TestCase):
         self.client.login(username='admin_test', password='adminpassword')
         locked_assignment = ScriptAssignment.objects.create(
             examination=self.exam,
-            subject=self.sub_cs301,
+            course=self.course_cs301,
             student=self.student1,
             examiner=self.examiner1,
             evaluation_status=ScriptAssignment.Status.SUBMITTED,
@@ -896,7 +900,7 @@ class DEVSSystemTests(TestCase):
             reverse('valuation:bulk_upload_scripts'),
             {
                 'examination': self.exam.id,
-                'subject': self.sub_cs301.id,
+                'course': self.course_cs301.id,
                 'examiner': self.examiner1.id,
                 'pdf_files': [valid_pdf_for_locked, fake_pdf],
             },
@@ -906,7 +910,7 @@ class DEVSSystemTests(TestCase):
         self.assertFalse(bool(locked_assignment.answer_script_pdf))
         self.assertFalse(
             ScriptAssignment.objects.filter(
-                examination=self.exam, subject=self.sub_cs301, student=self.student2
+                examination=self.exam, course=self.course_cs301, student=self.student2
             ).exists()
         )
 

@@ -1,7 +1,7 @@
 from decimal import Decimal, InvalidOperation
 from django.db import transaction
 
-from academics.models import Student, Subject
+from academics.models import Course, Student
 from core.utils import (
     build_preview_summary,
     extract_row_values,
@@ -18,13 +18,14 @@ STUDENT_REQUIRED_COLS = [
     'semester',
 ]
 
-SUBJECT_REQUIRED_COLS = [
-    'subject_code',
-    'subject_name',
+COURSE_REQUIRED_COLS = [
+    'course_code',
+    'course_name',
     'department',
     'semester',
     'maximum_total_marks',
     'packet_number',
+    'number_of_answer_scripts',
 ]
 
 
@@ -47,14 +48,14 @@ def _normalize_student_header(header):
     return s
 
 
-def _normalize_subject_header(header):
+def _normalize_course_header(header):
     if header is None:
         return ''
     s = str(header).strip().lower().replace('_', ' ').replace('-', ' ')
-    if any(x in s for x in ['subject code', 'code', 'sub code']):
-        return 'subject_code'
-    if any(x in s for x in ['subject name', 'name', 'title']):
-        return 'subject_name'
+    if any(x in s for x in ['course code', 'code']):
+        return 'course_code'
+    if any(x in s for x in ['course name', 'course title', 'name', 'title']):
+        return 'course_name'
     if any(x in s for x in ['dept', 'department', 'branch']):
         return 'department'
     if any(x in s for x in ['sem', 'semester']):
@@ -63,6 +64,11 @@ def _normalize_subject_header(header):
         return 'maximum_total_marks'
     if any(x in s for x in ['packet', 'packet number', 'packet no']):
         return 'packet_number'
+    if any(x in s for x in [
+        'number of answer scripts', 'no of answer scripts', 'answer scripts',
+        'answer script', 'scripts count', 'script count', 'no of scripts', 'number of scripts',
+    ]):
+        return 'number_of_answer_scripts'
     return s
 
 
@@ -169,16 +175,16 @@ def commit_student_import(records):
     return len(students_to_create)
 
 
-def validate_subject_spreadsheet(rows_data):
-    """Validate subject curriculum spreadsheet rows with O(1) existing-code lookup."""
+def validate_course_spreadsheet(rows_data):
+    """Validate course curriculum spreadsheet rows with O(1) existing-code lookup."""
     header_map, missing_cols = map_spreadsheet_headers(
-        rows_data[0], _normalize_subject_header, SUBJECT_REQUIRED_COLS
+        rows_data[0], _normalize_course_header, COURSE_REQUIRED_COLS
     )
     if missing_cols:
         return None, None, False, missing_cols
 
     existing_codes = {
-        code.upper() for code in Subject.objects.values_list('subject_code', flat=True)
+        code.upper() for code in Course.objects.values_list('course_code', flat=True)
     }
 
     preview_rows = []
@@ -188,29 +194,30 @@ def validate_subject_spreadsheet(rows_data):
         if not row or all(v is None or str(v).strip() == '' for v in row):
             continue
 
-        vals = extract_row_values(row, header_map, SUBJECT_REQUIRED_COLS)
-        code = vals['subject_code']
-        name = vals['subject_name']
+        vals = extract_row_values(row, header_map, COURSE_REQUIRED_COLS)
+        code = vals['course_code']
+        name = vals['course_name']
         dept = vals['department']
         raw_sem = vals['semester']
         raw_max = vals['maximum_total_marks']
         raw_packet = vals['packet_number']
+        raw_scripts = vals['number_of_answer_scripts']
 
         row_errors = []
 
         if not code:
-            row_errors.append("Subject Code is mandatory.")
+            row_errors.append("Course Code is mandatory.")
         else:
             code_upper = code.upper()
             if code_upper in seen_codes:
-                row_errors.append("Duplicate Subject Code within this uploaded file.")
+                row_errors.append("Duplicate Course Code within this uploaded file.")
             else:
                 seen_codes.add(code_upper)
             if code_upper in existing_codes:
-                row_errors.append(f"Subject with code '{code}' already exists in the database.")
+                row_errors.append(f"Course with code '{code}' already exists in the database.")
 
         if not name:
-            row_errors.append("Subject Name is mandatory.")
+            row_errors.append("Course Name is mandatory.")
         if not dept:
             row_errors.append("Department is mandatory.")
 
@@ -247,14 +254,26 @@ def validate_subject_spreadsheet(rows_data):
             except ValueError:
                 row_errors.append(f"Packet Number must be a valid positive integer (got '{raw_packet}').")
 
+        scripts_val = None
+        if not raw_scripts:
+            row_errors.append("Number of Answer Scripts is mandatory and cannot be empty.")
+        else:
+            try:
+                scripts_val = parse_strict_int(raw_scripts)
+                if scripts_val < 1:
+                    row_errors.append(f"Number of Answer Scripts must be a positive integer >= 1 (got '{raw_scripts}').")
+            except ValueError:
+                row_errors.append(f"Number of Answer Scripts must be a valid positive integer (got '{raw_scripts}').")
+
         preview_rows.append({
             'row_num': row_idx,
-            'subject_code': code.upper() if code else '',
-            'subject_name': name,
+            'course_code': code.upper() if code else '',
+            'course_name': name,
             'department': dept,
             'semester': sem_val if sem_val is not None else raw_sem,
             'maximum_total_marks': str(max_val) if max_val is not None else raw_max,
             'packet_number': packet_val if packet_val is not None else raw_packet,
+            'number_of_answer_scripts': scripts_val if scripts_val is not None else raw_scripts,
             'is_valid': len(row_errors) == 0,
             'errors': row_errors,
         })
@@ -263,23 +282,24 @@ def validate_subject_spreadsheet(rows_data):
     return preview_rows, summary, can_confirm, []
 
 
-def commit_subject_import(records):
-    """Bulk-create validated subject curriculum records and apply the default question pattern atomically."""
+def commit_course_import(records):
+    """Bulk-create validated course management records and apply the default question pattern atomically."""
     from valuation.services.default_pattern import apply_default_question_pattern
 
     with transaction.atomic():
-        subjects_to_create = [
-            Subject(
-                subject_code=r['subject_code'],
-                subject_name=r['subject_name'],
+        courses_to_create = [
+            Course(
+                course_code=r['course_code'],
+                course_name=r['course_name'],
                 department=r['department'],
                 semester=r['semester'],
                 maximum_total_marks=Decimal(r['maximum_total_marks']),
                 packet_number=r['packet_number'],
+                number_of_answer_scripts=r['number_of_answer_scripts'],
             )
             for r in records
         ]
-        created_subjects = Subject.objects.bulk_create(subjects_to_create)
-        for subject in created_subjects:
-            apply_default_question_pattern(subject)
-    return len(created_subjects)
+        created_courses = Course.objects.bulk_create(courses_to_create)
+        for course in created_courses:
+            apply_default_question_pattern(course)
+    return len(created_courses)

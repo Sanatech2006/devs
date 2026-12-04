@@ -13,14 +13,14 @@ def generate_answer_script_pdf(assignment):
     media_dir = os.path.join(settings.MEDIA_ROOT, 'answer_scripts')
     os.makedirs(media_dir, exist_ok=True)
 
-    filename = f"script_{assignment.student.register_number}_{assignment.subject.subject_code}_{assignment.id}.pdf"
+    filename = f"script_{assignment.student.register_number}_{assignment.course.course_code}_{assignment.id}.pdf"
     filepath = os.path.join(media_dir, filename)
 
     c = canvas.Canvas(filepath, pagesize=letter)
     width, height = letter
 
     student = assignment.student
-    subject = assignment.subject
+    course = assignment.course
     exam = assignment.examination
 
     # ==========================================
@@ -82,9 +82,9 @@ def generate_answer_script_pdf(assignment):
     c.drawString(175, height - 240, f"{student.course} ({student.department})")
 
     c.setFont("Helvetica-Bold", 10)
-    c.drawString(70, height - 260, "Subject:")
+    c.drawString(70, height - 260, "Course:")
     c.setFont("Helvetica-Bold", 10)
-    c.drawString(175, height - 260, f"{subject.subject_code} - {subject.subject_name}")
+    c.drawString(175, height - 260, f"{course.course_code} - {course.course_name}")
 
     # Instructions Box
     c.setStrokeColor(colors.HexColor('#94a3b8'))
@@ -118,8 +118,8 @@ def generate_answer_script_pdf(assignment):
     c.drawString(55 + col_w * 2 + 10, table_top - 17, "Max Marks")
     c.drawString(55 + col_w * 3 + 10, table_top - 17, "Marks Awarded")
 
-    # Table rows derived dynamically from subject's configured questions
-    questions = list(subject.questions.all().order_by('display_order', 'id'))
+    # Table rows derived dynamically from course's configured questions
+    questions = list(course.questions.all().order_by('display_order', 'id'))
     category_meta = [
         ("Part A: Lower Order (LOT)", "LOT"),
         ("Part B: Middle Order (MOT)", "MOT"),
@@ -157,7 +157,7 @@ def generate_answer_script_pdf(assignment):
     c.drawString(65, cur_y - 17, "GRAND TOTAL")
     total_range = f"All Parts ({len(questions)} Qs)" if questions else "All Parts"
     c.drawString(55 + col_w + 10, cur_y - 17, total_range)
-    c.drawString(55 + col_w * 2 + 10, cur_y - 17, str(subject.maximum_total_marks))
+    c.drawString(55 + col_w * 2 + 10, cur_y - 17, str(course.maximum_total_marks))
     cur_y -= 25
 
     # Valuator Signatures
@@ -172,7 +172,7 @@ def generate_answer_script_pdf(assignment):
     # ==========================================
     c.rect(36, 36, width - 72, height - 72)
     c.setFont("Helvetica-Bold", 9)
-    c.drawString(50, height - 55, f"Reg No: {student.register_number} | Subject: {subject.subject_code}")
+    c.drawString(50, height - 55, f"Reg No: {student.register_number} | Course: {course.course_code}")
     c.drawRightString(width - 50, height - 55, "Page 2 of 4")
     c.line(50, height - 60, width - 50, height - 60)
 
@@ -230,7 +230,7 @@ def generate_answer_script_pdf(assignment):
     # ==========================================
     c.rect(36, 36, width - 72, height - 72)
     c.setFont("Helvetica-Bold", 9)
-    c.drawString(50, height - 55, f"Reg No: {student.register_number} | Subject: {subject.subject_code}")
+    c.drawString(50, height - 55, f"Reg No: {student.register_number} | Course: {course.course_code}")
     c.drawRightString(width - 50, height - 55, "Page 3 of 4")
     c.line(50, height - 60, width - 50, height - 60)
 
@@ -272,7 +272,7 @@ def generate_answer_script_pdf(assignment):
     # ==========================================
     c.rect(36, 36, width - 72, height - 72)
     c.setFont("Helvetica-Bold", 9)
-    c.drawString(50, height - 55, f"Reg No: {student.register_number} | Subject: {subject.subject_code}")
+    c.drawString(50, height - 55, f"Reg No: {student.register_number} | Course: {course.course_code}")
     c.drawRightString(width - 50, height - 55, "Page 4 of 4")
     c.line(50, height - 60, width - 50, height - 60)
 

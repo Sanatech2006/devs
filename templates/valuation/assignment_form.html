@@ -10,7 +10,7 @@
         <div class="px-7 py-5 bg-slate-900 text-white flex justify-between items-center">
             <div>
                 <h3 class="font-extrabold text-base tracking-tight">Assign Answer Scripts</h3>
-                <p class="text-xs text-warm-300">Select examination session, subject curriculum, and assigned faculty examiner.</p>
+                <p class="text-xs text-warm-300">Select examination session, course, and assigned faculty examiner.</p>
             </div>
             <a href="{% url 'valuation:assignment_list' %}" class="text-xs font-semibold text-slate-300 hover:text-white">
                 &larr; Back to Assignments
@@ -34,9 +34,9 @@
                     {% if form.examination.errors %}<p class="text-xs text-rose-600 mt-1 font-semibold">{{ form.examination.errors.0 }}</p>{% endif %}
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Subject *</label>
-                    {{ form.subject }}
-                    {% if form.subject.errors %}<p class="text-xs text-rose-600 mt-1 font-semibold">{{ form.subject.errors.0 }}</p>{% endif %}
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Course *</label>
+                    {{ form.course }}
+                    {% if form.course.errors %}<p class="text-xs text-rose-600 mt-1 font-semibold">{{ form.course.errors.0 }}</p>{% endif %}
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Assigned Examiner *</label>

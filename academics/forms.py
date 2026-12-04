@@ -1,6 +1,6 @@
 from django import forms
 from core.forms import INPUT_CLASS, SELECT_CLASS, BaseSpreadsheetUploadForm
-from .models import Examination, Student, Subject
+from .models import Course, Examination, Student
 
 
 class StudentForm(forms.ModelForm):
@@ -78,16 +78,24 @@ class ExaminationForm(forms.ModelForm):
         return cleaned_data
 
 
-class SubjectForm(forms.ModelForm):
+class CourseForm(forms.ModelForm):
     class Meta:
-        model = Subject
-        fields = ['subject_code', 'subject_name', 'department', 'semester', 'maximum_total_marks', 'packet_number']
+        model = Course
+        fields = [
+            'course_code',
+            'course_name',
+            'department',
+            'semester',
+            'maximum_total_marks',
+            'packet_number',
+            'number_of_answer_scripts',
+        ]
         widgets = {
-            'subject_code': forms.TextInput(attrs={
+            'course_code': forms.TextInput(attrs={
                 'class': INPUT_CLASS + ' uppercase',
                 'placeholder': 'e.g. CS301',
             }),
-            'subject_name': forms.TextInput(attrs={
+            'course_name': forms.TextInput(attrs={
                 'class': INPUT_CLASS,
                 'placeholder': 'e.g. Database Management Systems',
             }),
@@ -108,6 +116,11 @@ class SubjectForm(forms.ModelForm):
                 'min': '1',
                 'placeholder': 'e.g. 101, 102',
             }),
+            'number_of_answer_scripts': forms.NumberInput(attrs={
+                'class': INPUT_CLASS,
+                'min': '1',
+                'placeholder': 'e.g. 60',
+            }),
         }
 
     def __init__(self, *args, **kwargs):
@@ -119,6 +132,12 @@ class SubjectForm(forms.ModelForm):
         val = self.cleaned_data.get('packet_number')
         if val is None or val < 1:
             raise forms.ValidationError("Packet number is mandatory and must be a positive integer (>= 1).")
+        return val
+
+    def clean_number_of_answer_scripts(self):
+        val = self.cleaned_data.get('number_of_answer_scripts')
+        if val is None or val < 1:
+            raise forms.ValidationError("Number of answer scripts is mandatory and must be a positive integer (>= 1).")
         return val
 
 
@@ -134,14 +153,14 @@ class StudentBulkUploadForm(BaseSpreadsheetUploadForm):
     )
 
 
-class SubjectBulkUploadForm(BaseSpreadsheetUploadForm):
+class CourseBulkUploadForm(BaseSpreadsheetUploadForm):
     file = forms.FileField(
-        label="Subject Curriculum Excel File (.xlsx)",
+        label="Course Curriculum Excel File (.xlsx)",
         widget=forms.FileInput(attrs={
             'accept': '.xlsx,.xls,.csv',
             'class': INPUT_CLASS,
-            'id': 'subject_file_input',
+            'id': 'course_file_input',
         }),
-        help_text="Select a Microsoft Excel (.xlsx, .xls) or .csv file containing subject curriculum records (Max 10MB)."
+        help_text="Select a Microsoft Excel (.xlsx, .xls) or .csv file containing course curriculum records (Max 10MB)."
     )
 

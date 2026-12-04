@@ -16,12 +16,12 @@
             <div class="min-w-0">
                 <div class="flex items-center gap-2">
                     <h3 class="font-extrabold text-slate-900 text-sm leading-tight truncate">{{ student.student_name }}</h3>
-                    <span class="text-[11px] text-slate-400 font-medium">({{ subject.subject_code }})</span>
+                    <span class="text-[11px] text-slate-400 font-medium">({{ course.course_code }})</span>
                 </div>
                 <div class="text-[11px] text-slate-500 font-medium flex items-center gap-2">
-                    <span>{{ subject.subject_name }}</span>
+                    <span>{{ course.course_name }}</span>
                     <span>&bull;</span>
-                    <span>Max: <b class="font-mono text-slate-900">{{ subject.maximum_total_marks }}</b></span>
+                    <span>Max: <b class="font-mono text-slate-900">{{ course.maximum_total_marks }}</b></span>
                 </div>
             </div>
         </div>
@@ -408,7 +408,7 @@
                 <span class="text-[9px] uppercase font-bold text-slate-400 tracking-wider block">Grand Total</span>
                 <div class="flex items-baseline space-x-1">
                     <span id="bottomGrand" class="font-mono font-black text-xl text-slate-900">0.00</span>
-                    <span class="text-xs text-slate-400 font-mono">/ {{ subject.maximum_total_marks }}</span>
+                    <span class="text-xs text-slate-400 font-mono">/ {{ course.maximum_total_marks }}</span>
                 </div>
             </div>
 

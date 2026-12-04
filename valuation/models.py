@@ -11,8 +11,8 @@ class Question(models.Model):
         MOT = 'MOT', 'Middle Order Thinking (MOT)'
         HOT = 'HOT', 'Higher Order Thinking (HOT)'
 
-    subject = models.ForeignKey(
-        'academics.Subject',
+    course = models.ForeignKey(
+        'academics.Course',
         on_delete=models.CASCADE,
         related_name='questions'
     )
@@ -33,15 +33,15 @@ class Question(models.Model):
         ordering = ['display_order', 'id']
         constraints = [
             models.UniqueConstraint(
-                fields=['subject', 'question_number'],
-                name='unique_subject_question_number'
+                fields=['course', 'question_number'],
+                name='unique_course_question_number'
             )
         ]
         verbose_name = 'Question'
         verbose_name_plural = 'Questions'
 
     def __str__(self):
-        return f"{self.subject.subject_code} - {self.question_number} ({self.get_category_display()}, Max: {self.maximum_marks})"
+        return f"{self.course.course_code} - {self.question_number} ({self.get_category_display()}, Max: {self.maximum_marks})"
 
 
 class ScriptAssignment(models.Model):
@@ -55,8 +55,8 @@ class ScriptAssignment(models.Model):
         on_delete=models.CASCADE,
         related_name='script_assignments'
     )
-    subject = models.ForeignKey(
-        'academics.Subject',
+    course = models.ForeignKey(
+        'academics.Course',
         on_delete=models.CASCADE,
         related_name='script_assignments'
     )
@@ -98,15 +98,15 @@ class ScriptAssignment(models.Model):
         ordering = ['-created_at']
         constraints = [
             models.UniqueConstraint(
-                fields=['examination', 'subject', 'student'],
-                name='unique_exam_subject_student_assignment'
+                fields=['examination', 'course', 'student'],
+                name='unique_exam_course_student_assignment'
             )
         ]
         verbose_name = 'Script Assignment'
         verbose_name_plural = 'Script Assignments'
 
     def __str__(self):
-        return f"{self.student.register_number} - {self.subject.subject_code} ({self.examiner.username}) [{self.get_evaluation_status_display()}]"
+        return f"{self.student.register_number} - {self.course.course_code} ({self.examiner.username}) [{self.get_evaluation_status_display()}]"
 
     @property
     def is_locked(self):
@@ -153,9 +153,9 @@ class StudentMark(models.Model):
                 raise ValidationError({
                     'marks_obtained': f"Marks cannot exceed question's maximum marks of {self.question.maximum_marks}."
                 })
-            if self.question and self.script_assignment and self.question.subject_id != self.script_assignment.subject_id:
+            if self.question and self.script_assignment and self.question.course_id != self.script_assignment.course_id:
                 raise ValidationError({
-                    'question': 'Question does not belong to the assigned script subject.'
+                    'question': 'Question does not belong to the assigned script course.'
                 })
 
     def save(self, *args, **kwargs):

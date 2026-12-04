@@ -38,14 +38,14 @@ def get_default_question_specs():
 DEFAULT_TOTAL_MARKS = Decimal("75.00")
 
 
-def apply_default_question_pattern(subject):
-    """Populate the default 28-question pattern for a subject if it has no questions yet."""
-    if subject.questions.exists():
+def apply_default_question_pattern(course):
+    """Populate the default 28-question pattern for a course if it has no questions yet."""
+    if course.questions.exists():
         return 0
 
     questions = [
         Question(
-            subject=subject,
+            course=course,
             question_number=q_num,
             category=category,
             maximum_marks=max_marks,

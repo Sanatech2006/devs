@@ -98,20 +98,20 @@
             </div>
         </a>
 
-        <!-- Metric 4: Subjects Configured (Royal Blue Accent) -->
+        <!-- Metric 4: Courses Configured (Royal Blue Accent) -->
         <a href="{% url 'valuation:question_hub' %}" class="bg-white p-6 rounded-3xl border border-stone-200/90 shadow-soft hover:border-brand-400 hover:shadow-md transition-all group relative overflow-hidden flex flex-col justify-between">
             <div class="flex items-center justify-between mb-3">
-                <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Subjects Configured</span>
+                <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Courses Configured</span>
                 <div class="w-10 h-10 rounded-2xl bg-brand-50 text-brand-700 flex items-center justify-center font-bold text-lg shadow-inner group-hover:scale-110 transition-transform">
                     📚
                 </div>
             </div>
             <div>
                 <p class="text-3xl sm:text-4xl font-black text-slate-900 font-mono tracking-tight group-hover:text-brand-600 transition">
-                    {{ total_subjects }}
+                    {{ total_courses }}
                 </p>
                 <span class="text-xs font-semibold text-slate-500 group-hover:text-brand-600 transition mt-1.5 flex items-center gap-1">
-                    Question pattern patterns &rarr;
+                    Question patterns &rarr;
                 </span>
             </div>
         </a>
@@ -223,7 +223,7 @@
                             <div>
                                 <span class="font-bold text-slate-800 block text-xs">{{ log.get_action_display }}</span>
                                 <span class="text-slate-600 font-mono block mt-0.5">
-                                    {{ log.script_assignment.student.register_number }} &bull; {{ log.script_assignment.subject.subject_code }}
+                                    {{ log.script_assignment.student.register_number }} &bull; {{ log.script_assignment.course.course_code }}
                                 </span>
                                 {% if log.remarks %}
                                 <span class="text-[11px] text-slate-500 italic block mt-0.5 truncate max-w-xs">{{ log.remarks }}</span>

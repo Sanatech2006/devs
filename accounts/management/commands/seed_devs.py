@@ -5,7 +5,7 @@ from django.core.management import call_command
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 from accounts.models import User
-from academics.models import Examination, Student, Subject
+from academics.models import Course, Examination, Student
 from valuation.models import EvaluationAuditLog, EvaluationSummary, Question, ScriptAssignment, StudentMark
 from valuation.pdf_generator import generate_answer_script_pdf
 from valuation.services.default_pattern import DEFAULT_TOTAL_MARKS, apply_default_question_pattern
@@ -38,46 +38,49 @@ class Command(BaseCommand):
         )
         self.stdout.write(f"Examination configured: {exam.examination_name}")
 
-        # 4. Create Subjects
-        sub_cs301, _ = Subject.objects.get_or_create(
-            subject_code='CS301',
+        # 4. Create Courses
+        course_cs301, _ = Course.objects.get_or_create(
+            course_code='CS301',
             defaults={
-                'subject_name': 'Database Management Systems',
+                'course_name': 'Database Management Systems',
                 'department': 'Computer Science and Engineering',
                 'semester': 5,
                 'maximum_total_marks': DEFAULT_TOTAL_MARKS,
                 'packet_number': 101,
+                'number_of_answer_scripts': 8,
             }
         )
 
-        sub_cs302, _ = Subject.objects.get_or_create(
-            subject_code='CS302',
+        course_cs302, _ = Course.objects.get_or_create(
+            course_code='CS302',
             defaults={
-                'subject_name': 'Operating Systems',
+                'course_name': 'Operating Systems',
                 'department': 'Computer Science and Engineering',
                 'semester': 5,
                 'maximum_total_marks': DEFAULT_TOTAL_MARKS,
                 'packet_number': 102,
+                'number_of_answer_scripts': 4,
             }
         )
 
-        sub_it303, _ = Subject.objects.get_or_create(
-            subject_code='IT303',
+        course_it303, _ = Course.objects.get_or_create(
+            course_code='IT303',
             defaults={
-                'subject_name': 'Computer Networks',
+                'course_name': 'Computer Networks',
                 'department': 'Information Technology',
                 'semester': 5,
                 'maximum_total_marks': DEFAULT_TOTAL_MARKS,
                 'packet_number': 103,
+                'number_of_answer_scripts': 1,
             }
         )
-        self.stdout.write('Subjects configured: CS301, CS302, IT303')
+        self.stdout.write('Courses configured: CS301, CS302, IT303')
 
-        # 5. Apply Default 28-Question Pattern (75 Marks) to Seeded Subjects
-        for sub in (sub_cs301, sub_cs302, sub_it303):
-            created_qs = apply_default_question_pattern(sub)
+        # 5. Apply Default 28-Question Pattern (75 Marks) to Seeded Courses
+        for course in (course_cs301, course_cs302, course_it303):
+            created_qs = apply_default_question_pattern(course)
             if created_qs:
-                self.stdout.write(f"Configured {sub.subject_code} Default Pattern: {created_qs} questions (75 marks)")
+                self.stdout.write(f"Configured {course.course_code} Default Pattern: {created_qs} questions (75 marks)")
 
         # 6. Create Students
         student_names = [
@@ -115,7 +118,7 @@ class Command(BaseCommand):
         for i, student in enumerate(students[:8]):
             assignment, a_created = ScriptAssignment.objects.get_or_create(
                 examination=exam,
-                subject=sub_cs301,
+                course=course_cs301,
                 student=student,
                 defaults={
                     'examiner': examiner_user,
@@ -135,7 +138,7 @@ class Command(BaseCommand):
                 mot_total = Decimal('0.00')
                 hot_total = Decimal('0.00')
 
-                cs301_questions = sub_cs301.questions.all()
+                cs301_questions = course_cs301.questions.all()
                 for q in cs301_questions:
                     # Give realistic marks within each question's maximum_marks
                     if q.category == Question.Category.LOT:
@@ -180,7 +183,7 @@ class Command(BaseCommand):
             # Let's populate Student 2 as IN_PROGRESS (draft saved)
             elif i == 1 and assignment.evaluation_status == ScriptAssignment.Status.PENDING:
                 lot_total = Decimal('0.00')
-                for q in sub_cs301.questions.filter(category=Question.Category.LOT)[:10]:
+                for q in course_cs301.questions.filter(category=Question.Category.LOT)[:10]:
                     StudentMark.objects.update_or_create(
                         script_assignment=assignment,
                         question=q,
@@ -202,7 +205,7 @@ class Command(BaseCommand):
         for student in students[8:]:
             assignment, a_created = ScriptAssignment.objects.get_or_create(
                 examination=exam,
-                subject=sub_cs302,
+                course=course_cs302,
                 student=student,
                 defaults={
                     'examiner': examiner_user,

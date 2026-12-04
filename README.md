@@ -12,8 +12,8 @@ DEVS is a web-based college examination paper valuation system for managing answ
 ## Key Features
 
 - **Role-Based Access Control:** Separate workflows and strict permission isolation for Administrators (`ADMIN`) and Examiners (`EXAMINER`).
-- **Academic & Staff Management:** CRUD and Excel/CSV bulk upload for faculty/examiners, students, examinations, and subjects.
-- **Dynamic Question Patterns:** Per-subject LOT, MOT, and HOT question configuration with batch generation and Excel import.
+- **Academic & Staff Management:** CRUD and Excel/CSV bulk upload for faculty/examiners, students, examinations, and courses.
+- **Dynamic Question Patterns:** Per-course LOT, MOT, and HOT question configuration with batch generation and Excel import.
 - **Script Assignment & PDF Ingestion:** Assign answer scripts to examiners and upload individual PDFs or bulk PDF/ZIP batches.
 - **Digital Valuation Workspace:** Dual-pane scanned script viewer and marks entry form with real-time subtotal calculation, draft saving, and submission locking.
 - **Monitoring, Moderation & Reports:** Live evaluation tracking, audit-logged reopening of submitted scripts, mark sheets, and CSV export.
@@ -60,7 +60,7 @@ python manage.py migrate
 python manage.py seed_users
 ```
 
-To populate sample examinations, subjects, question patterns, students, and script assignments in addition to the default users:
+To populate sample examinations, courses, question patterns, students, and script assignments in addition to the default users:
 ```bash
 python manage.py seed_devs
 ```

@@ -12,7 +12,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from academics.excel_utils import generate_excel_workbook, read_spreadsheet_rows, workbook_to_http_response
-from academics.models import Examination, Student, Subject
+from academics.models import Course, Examination, Student
 from accounts.decorators import admin_required, examiner_required
 from accounts.models import User
 from .forms import (
@@ -25,7 +25,7 @@ from .forms import (
 )
 from .models import EvaluationAuditLog, Question, ScriptAssignment, StudentMark
 from .services.grading import (
-    MarksExceedSubjectMaxError,
+    MarksExceedCourseMaxError,
     get_available_script_pages,
     parse_and_validate_marks,
     save_marks_evaluation,
@@ -48,23 +48,23 @@ logger = logging.getLogger(__name__)
 
 @admin_required
 def question_hub(request):
-    subjects = Subject.objects.annotate(
+    courses = Course.objects.annotate(
         total_questions=Count('questions'),
         lot_count=Count('questions', filter=Q(questions__category='LOT')),
         mot_count=Count('questions', filter=Q(questions__category='MOT')),
         hot_count=Count('questions', filter=Q(questions__category='HOT')),
         total_configured_marks=Sum('questions__maximum_marks'),
-    ).order_by('subject_code')
+    ).order_by('course_code')
 
     return render(request, 'valuation/question_hub.html', {
-        'subjects': subjects,
+        'courses': courses,
     })
 
 
 @admin_required
-def question_subject_manage(request, subject_id):
-    subject = get_object_or_404(Subject, pk=subject_id)
-    questions = list(subject.questions.all().order_by('display_order', 'id'))
+def question_course_manage(request, course_id):
+    course = get_object_or_404(Course, pk=course_id)
+    questions = list(course.questions.all().order_by('display_order', 'id'))
 
     lot_questions = [q for q in questions if q.category == Question.Category.LOT]
     mot_questions = [q for q in questions if q.category == Question.Category.MOT]
@@ -75,10 +75,10 @@ def question_subject_manage(request, subject_id):
     hot_marks = sum(q.maximum_marks for q in hot_questions)
     total_configured_marks = lot_marks + mot_marks + hot_marks
 
-    has_active_evaluations = StudentMark.objects.filter(question__subject=subject).exists()
+    has_active_evaluations = StudentMark.objects.filter(question__course=course).exists()
 
-    return render(request, 'valuation/question_subject_manage.html', {
-        'subject': subject,
+    return render(request, 'valuation/question_course_manage.html', {
+        'course': course,
         'questions': questions,
         'lot_questions': lot_questions,
         'mot_questions': mot_questions,
@@ -92,36 +92,36 @@ def question_subject_manage(request, subject_id):
 
 
 @admin_required
-def question_add(request, subject_id):
-    subject = get_object_or_404(Subject, pk=subject_id)
-    last_order = subject.questions.order_by('-display_order').values_list('display_order', flat=True).first() or 0
+def question_add(request, course_id):
+    course = get_object_or_404(Course, pk=course_id)
+    last_order = course.questions.order_by('-display_order').values_list('display_order', flat=True).first() or 0
     initial_order = last_order + 1
 
     if request.method == 'POST':
         form = QuestionForm(request.POST)
         if form.is_valid():
             question = form.save(commit=False)
-            question.subject = subject
+            question.course = course
             try:
                 question.save()
-                messages.success(request, f"Question '{question.question_number}' added successfully to {subject.subject_code}.")
-                return redirect('valuation:question_subject_manage', subject_id=subject.pk)
+                messages.success(request, f"Question '{question.question_number}' added successfully to {course.course_code}.")
+                return redirect('valuation:question_course_manage', course_id=course.pk)
             except IntegrityError:
-                form.add_error('question_number', f"Question '{question.question_number}' already exists for subject {subject.subject_code}.")
+                form.add_error('question_number', f"Question '{question.question_number}' already exists for course {course.course_code}.")
     else:
         form = QuestionForm(initial={'display_order': initial_order})
 
     return render(request, 'valuation/question_form.html', {
         'form': form,
-        'subject': subject,
-        'title': f'Add Question to {subject.subject_code}',
+        'course': course,
+        'title': f'Add Question to {course.course_code}',
         'is_edit': False,
     })
 
 
 @admin_required
-def question_batch_generate(request, subject_id):
-    subject = get_object_or_404(Subject, pk=subject_id)
+def question_batch_generate(request, course_id):
+    course = get_object_or_404(Course, pk=course_id)
 
     if request.method == 'POST':
         form = BatchQuestionGenerateForm(request.POST)
@@ -133,8 +133,8 @@ def question_batch_generate(request, subject_id):
             max_marks = form.cleaned_data['maximum_marks_each']
             is_compulsory = form.cleaned_data['is_compulsory']
 
-            last_order = subject.questions.order_by('-display_order').values_list('display_order', flat=True).first() or 0
-            existing_nums = set(subject.questions.values_list('question_number', flat=True))
+            last_order = course.questions.order_by('-display_order').values_list('display_order', flat=True).first() or 0
+            existing_nums = set(course.questions.values_list('question_number', flat=True))
 
             to_create = []
             skipped = []
@@ -146,7 +146,7 @@ def question_batch_generate(request, subject_id):
                 last_order += 1
                 to_create.append(
                     Question(
-                        subject=subject,
+                        course=course,
                         question_number=q_num,
                         category=category,
                         maximum_marks=max_marks,
@@ -162,20 +162,20 @@ def question_batch_generate(request, subject_id):
             if skipped:
                 msg += f" Skipped existing questions: {', '.join(skipped)}."
             messages.success(request, msg)
-            return redirect('valuation:question_subject_manage', subject_id=subject.pk)
+            return redirect('valuation:question_course_manage', course_id=course.pk)
     else:
         form = BatchQuestionGenerateForm()
 
     return render(request, 'valuation/question_batch_generate.html', {
         'form': form,
-        'subject': subject,
+        'course': course,
     })
 
 
 @admin_required
 def question_edit(request, pk):
-    question = get_object_or_404(Question.objects.select_related('subject'), pk=pk)
-    subject = question.subject
+    question = get_object_or_404(Question.objects.select_related('course'), pk=pk)
+    course = question.course
 
     if request.method == 'POST':
         form = QuestionForm(request.POST, instance=question)
@@ -183,15 +183,15 @@ def question_edit(request, pk):
             try:
                 form.save()
                 messages.success(request, f"Question '{question.question_number}' updated successfully.")
-                return redirect('valuation:question_subject_manage', subject_id=subject.pk)
+                return redirect('valuation:question_course_manage', course_id=course.pk)
             except IntegrityError:
-                form.add_error('question_number', f"Question '{question.question_number}' already exists in this subject.")
+                form.add_error('question_number', f"Question '{question.question_number}' already exists in this course.")
     else:
         form = QuestionForm(instance=question)
 
     return render(request, 'valuation/question_form.html', {
         'form': form,
-        'subject': subject,
+        'course': course,
         'question': question,
         'title': f'Edit Question: {question.question_number}',
         'is_edit': True,
@@ -200,8 +200,8 @@ def question_edit(request, pk):
 
 @admin_required
 def question_delete(request, pk):
-    question = get_object_or_404(Question.objects.select_related('subject'), pk=pk)
-    subject = question.subject
+    question = get_object_or_404(Question.objects.select_related('course'), pk=pk)
+    course = question.course
 
     marks_count = question.student_marks.count()
     if marks_count > 0:
@@ -209,17 +209,17 @@ def question_delete(request, pk):
             request,
             f"Cannot delete question '{question.question_number}'. It has {marks_count} student marks recorded."
         )
-        return redirect('valuation:question_subject_manage', subject_id=subject.pk)
+        return redirect('valuation:question_course_manage', course_id=course.pk)
 
     if request.method == 'POST':
         q_num = question.question_number
         question.delete()
         messages.success(request, f"Question '{q_num}' deleted successfully.")
-        return redirect('valuation:question_subject_manage', subject_id=subject.pk)
+        return redirect('valuation:question_course_manage', course_id=course.pk)
 
     return render(request, 'valuation/question_confirm_delete.html', {
         'question': question,
-        'subject': subject,
+        'course': course,
     })
 
 
@@ -228,18 +228,18 @@ def question_download_template(request):
     """Serves a standardized Microsoft Excel (.xlsx) template with the default 28-question pattern."""
     from .services.default_pattern import get_default_question_specs
 
-    headers = ['Subject Code', 'Question', 'Max Marks', 'Category']
-    subject_id = request.GET.get('subject', '').strip()
-    subject = Subject.objects.filter(pk=subject_id).first() if subject_id.isdigit() else None
+    headers = ['Course Code', 'Question', 'Max Marks', 'Category']
+    course_id = request.GET.get('course', '').strip()
+    course = Course.objects.filter(pk=course_id).first() if course_id.isdigit() else None
 
-    if subject and subject.questions.exists():
+    if course and course.questions.exists():
         sample_rows = [
-            [subject.subject_code, q.question_number, float(q.maximum_marks), q.category]
-            for q in subject.questions.order_by('display_order', 'id')
+            [course.course_code, q.question_number, float(q.maximum_marks), q.category]
+            for q in course.questions.order_by('display_order', 'id')
         ]
     else:
-        target_code = subject.subject_code if subject else (
-            Subject.objects.order_by('subject_code').values_list('subject_code', flat=True).first() or 'COURSE_CODE'
+        target_code = course.course_code if course else (
+            Course.objects.order_by('course_code').values_list('course_code', flat=True).first() or 'COURSE_CODE'
         )
         sample_rows = [
             [target_code, q_num, float(max_marks), category]
@@ -252,8 +252,8 @@ def question_download_template(request):
         sample_rows=sample_rows,
     )
     filename = (
-        f"devs_question_pattern_{subject.subject_code.lower()}.xlsx"
-        if subject else "devs_question_pattern_template.xlsx"
+        f"devs_question_pattern_{course.course_code.lower()}.xlsx"
+        if course else "devs_question_pattern_template.xlsx"
     )
     return workbook_to_http_response(wb, filename)
 
@@ -283,7 +283,7 @@ def question_bulk_upload(request):
             preview_rows, summary, can_confirm, missing_cols = validate_question_spreadsheet(rows_data)
             if missing_cols:
                 friendly_names = {
-                    'subject_code': 'Subject Code',
+                    'course_code': 'Course Code',
                     'question': 'Question',
                     'max_marks': 'Max Marks',
                     'category': 'Category',
@@ -292,7 +292,7 @@ def question_bulk_upload(request):
                 messages.error(
                     request,
                     f"Uploaded file is missing required columns: {missing_str}. "
-                    "All 4 columns (Subject Code, Question, Max Marks, Category) are strictly mandatory."
+                    "All 4 columns (Course Code, Question, Max Marks, Category) are strictly mandatory."
                 )
                 return render(request, 'valuation/question_bulk_upload.html', {
                     'form': form,
@@ -304,7 +304,7 @@ def question_bulk_upload(request):
             if can_confirm:
                 request.session['question_preview_data'] = [
                     {
-                        'subject_code': r['subject_code'],
+                        'course_code': r['course_code'],
                         'question': r['question'],
                         'max_marks': str(r['max_marks']),
                         'category': r['category'],
@@ -353,10 +353,10 @@ def question_bulk_confirm(request):
         return redirect('valuation:question_bulk_upload')
 
     try:
-        created_count, subject_count = commit_question_import(records)
+        created_count, course_count = commit_question_import(records)
         messages.success(
             request,
-            f"Bulk Upload Successful: {created_count} question pattern record(s) have been permanently saved across {subject_count} subject(s)."
+            f"Bulk Upload Successful: {created_count} question pattern record(s) have been permanently saved across {course_count} course(s)."
         )
         return redirect('valuation:question_hub')
     except Exception:
@@ -371,19 +371,19 @@ def question_bulk_confirm(request):
 
 def _filter_assignments(request):
     exam_id = request.GET.get('exam', '').strip()
-    subject_id = request.GET.get('subject', '').strip()
+    course_id = request.GET.get('course', '').strip()
     examiner_id = request.GET.get('examiner', '').strip()
     status = request.GET.get('status', '').strip()
     query = request.GET.get('q', '').strip()
 
     assignments = ScriptAssignment.objects.select_related(
-        'examination', 'subject', 'student', 'examiner', 'examiner__staff_profile', 'summary'
+        'examination', 'course', 'student', 'examiner', 'examiner__staff_profile', 'summary'
     ).all()
 
     if exam_id:
         assignments = assignments.filter(examination_id=exam_id)
-    if subject_id:
-        assignments = assignments.filter(subject_id=subject_id)
+    if course_id:
+        assignments = assignments.filter(course_id=course_id)
     if examiner_id:
         assignments = assignments.filter(examiner_id=examiner_id)
     if status:
@@ -393,12 +393,12 @@ def _filter_assignments(request):
             Q(student__register_number__icontains=query) |
             Q(student__student_name__icontains=query) |
             Q(examiner__staff_profile__staff_name__icontains=query) |
-            Q(subject__subject_code__icontains=query)
+            Q(course__course_code__icontains=query)
         )
 
     return assignments, {
         'exam_id': exam_id,
-        'subject_id': subject_id,
+        'course_id': course_id,
         'examiner_id': examiner_id,
         'status': status,
         'query': query,
@@ -414,10 +414,10 @@ def assignment_list(request):
     return render(request, 'valuation/assignment_list.html', {
         'page_obj': page_obj,
         'examinations': Examination.objects.all(),
-        'subjects': Subject.objects.all(),
+        'courses': Course.objects.all(),
         'examiners': User.objects.filter(role=User.Role.EXAMINER).select_related('staff_profile'),
         'selected_exam': filters['exam_id'],
-        'selected_subject': filters['subject_id'],
+        'selected_course': filters['course_id'],
         'selected_examiner': filters['examiner_id'],
         'selected_status': filters['status'],
         'query': filters['query'],
@@ -432,14 +432,14 @@ def assignment_create(request):
         form = ScriptAssignmentForm(request.POST)
         if form.is_valid():
             exam = form.cleaned_data['examination']
-            subject = form.cleaned_data['subject']
+            course = form.cleaned_data['course']
             examiner = form.cleaned_data['examiner']
             students = list(form.cleaned_data['students'])
 
             existing_student_ids = set(
                 ScriptAssignment.objects.filter(
                     examination=exam,
-                    subject=subject,
+                    course=course,
                     student__in=students,
                 ).values_list('student_id', flat=True)
             )
@@ -453,7 +453,7 @@ def assignment_create(request):
                     to_create.append(
                         ScriptAssignment(
                             examination=exam,
-                            subject=subject,
+                            course=course,
                             student=student,
                             examiner=examiner,
                             assigned_by=request.user,
@@ -473,7 +473,7 @@ def assignment_create(request):
                 ellipsis = '...' if len(already_assigned) > 5 else ''
                 messages.warning(
                     request,
-                    f"Skipped {len(already_assigned)} students already assigned for {subject.subject_code} in this exam: {preview}{ellipsis}."
+                    f"Skipped {len(already_assigned)} students already assigned for {course.course_code} in this exam: {preview}{ellipsis}."
                 )
 
             return redirect('valuation:assignment_list')
@@ -491,7 +491,7 @@ def assignment_create(request):
 @admin_required
 def assignment_delete(request, pk):
     assignment = get_object_or_404(
-        ScriptAssignment.objects.select_related('student', 'subject', 'examination'),
+        ScriptAssignment.objects.select_related('student', 'course', 'examination'),
         pk=pk,
     )
 
@@ -501,9 +501,9 @@ def assignment_delete(request, pk):
 
     if request.method == 'POST':
         reg = assignment.student.register_number
-        sub = assignment.subject.subject_code
+        course_code = assignment.course.course_code
         assignment.delete()
-        messages.success(request, f"Assignment for student {reg} ({sub}) removed.")
+        messages.success(request, f"Assignment for student {reg} ({course_code}) removed.")
         return redirect('valuation:assignment_list')
 
     return render(request, 'valuation/assignment_confirm_delete.html', {
@@ -514,7 +514,7 @@ def assignment_delete(request, pk):
 @admin_required
 def assignment_upload_pdf(request, pk):
     assignment = get_object_or_404(
-        ScriptAssignment.objects.select_related('student', 'subject', 'examination'),
+        ScriptAssignment.objects.select_related('student', 'course', 'examination'),
         pk=pk,
     )
 
@@ -556,7 +556,7 @@ def bulk_upload_scripts(request):
         form = BulkScriptUploadForm(request.POST, request.FILES)
         if form.is_valid():
             exam = form.cleaned_data['examination']
-            subject = form.cleaned_data['subject']
+            course = form.cleaned_data['course']
             examiner = form.cleaned_data.get('examiner')
             zip_archive = request.FILES.get('zip_archive')
             pdf_files = request.FILES.getlist('pdf_files')
@@ -580,7 +580,7 @@ def bulk_upload_scripts(request):
 
             upload_results = process_bulk_script_uploads(
                 exam=exam,
-                subject=subject,
+                course=course,
                 examiner=examiner,
                 uploaded_by=request.user,
                 files_to_process=files_to_process,
@@ -589,7 +589,7 @@ def bulk_upload_scripts(request):
             if upload_results['matched_success']:
                 messages.success(
                     request,
-                    f"Successfully processed {upload_results['success_count']} answer script(s) for {subject.subject_code}."
+                    f"Successfully processed {upload_results['success_count']} answer script(s) for {course.course_code}."
                 )
             if upload_results['unmatched_files'] or upload_results['skipped_no_examiner']:
                 total_unlinked = upload_results['unmatched_count'] + upload_results['skipped_count']
@@ -619,7 +619,7 @@ def examiner_dashboard(request):
     ).exclude(
         Q(answer_script_pdf__isnull=True) | Q(answer_script_pdf='')
     ).select_related(
-        'examination', 'subject', 'student', 'summary'
+        'examination', 'course', 'student', 'summary'
     )
 
     counts = assignments.aggregate(
@@ -639,8 +639,8 @@ def examiner_dashboard(request):
         filtered_assignments = filtered_assignments.filter(
             Q(student__register_number__icontains=query) |
             Q(student__student_name__icontains=query) |
-            Q(subject__subject_code__icontains=query) |
-            Q(subject__subject_name__icontains=query)
+            Q(course__course_code__icontains=query) |
+            Q(course__course_name__icontains=query)
         )
 
     paginator = Paginator(filtered_assignments, 15)
@@ -661,7 +661,7 @@ def examiner_dashboard(request):
 def marks_entry(request, assignment_id):
     assignment = get_object_or_404(
         ScriptAssignment.objects.select_related(
-            'examination', 'subject', 'student', 'examiner', 'summary'
+            'examination', 'course', 'student', 'examiner', 'summary'
         ),
         pk=assignment_id,
     )
@@ -681,13 +681,13 @@ def marks_entry(request, assignment_id):
         )
         return redirect('valuation:examiner_dashboard')
 
-    subject = assignment.subject
-    questions = list(subject.questions.all().order_by('display_order', 'id'))
+    course = assignment.course
+    questions = list(course.questions.all().order_by('display_order', 'id'))
 
     if not questions:
         messages.error(
             request,
-            f"No questions have been configured for subject {subject.subject_code}. Please contact the administrator."
+            f"No questions have been configured for course {course.course_code}. Please contact the administrator."
         )
         return redirect('valuation:examiner_dashboard')
 
@@ -756,7 +756,7 @@ def marks_entry(request, assignment_id):
                 )
                 return redirect(reverse('valuation:marks_view', kwargs={'assignment_id': assignment.id}))
 
-            except MarksExceedSubjectMaxError as exc:
+            except MarksExceedCourseMaxError as exc:
                 msg = str(exc)
                 if is_ajax:
                     return JsonResponse({'success': False, 'message': msg}, status=400)
@@ -789,7 +789,7 @@ def marks_entry(request, assignment_id):
 
     return render(request, template_name, {
         'assignment': assignment,
-        'subject': subject,
+        'course': course,
         'student': assignment.student,
         'examination': assignment.examination,
         'lot_questions': lot_questions,
@@ -824,7 +824,7 @@ def marks_entry_minimal(request, assignment_id):
 def marks_view(request, assignment_id):
     assignment = get_object_or_404(
         ScriptAssignment.objects.select_related(
-            'examination', 'subject', 'student', 'examiner', 'summary'
+            'examination', 'course', 'student', 'examiner', 'summary'
         ),
         pk=assignment_id,
     )
@@ -832,8 +832,8 @@ def marks_view(request, assignment_id):
     if not request.user.is_admin and assignment.examiner != request.user:
         raise PermissionDenied("You are not authorized to view this evaluation.")
 
-    subject = assignment.subject
-    questions = list(subject.questions.all().order_by('display_order', 'id'))
+    course = assignment.course
+    questions = list(course.questions.all().order_by('display_order', 'id'))
 
     marks_dict = {
         m.question_id: m.marks_obtained
@@ -850,7 +850,7 @@ def marks_view(request, assignment_id):
 
     return render(request, 'valuation/marks_view.html', {
         'assignment': assignment,
-        'subject': subject,
+        'course': course,
         'student': assignment.student,
         'examination': assignment.examination,
         'lot_questions': lot_questions,
@@ -886,10 +886,10 @@ def monitoring_list(request):
     return render(request, 'valuation/monitoring_list.html', {
         'page_obj': page_obj,
         'examinations': Examination.objects.all(),
-        'subjects': Subject.objects.all(),
+        'courses': Course.objects.all(),
         'examiners': User.objects.filter(role=User.Role.EXAMINER).select_related('staff_profile'),
         'selected_exam': filters['exam_id'],
-        'selected_subject': filters['subject_id'],
+        'selected_course': filters['course_id'],
         'selected_examiner': filters['examiner_id'],
         'selected_status': filters['status'],
         'query': filters['query'],
@@ -905,7 +905,7 @@ def monitoring_list(request):
 def evaluation_reopen(request, assignment_id):
     assignment = get_object_or_404(
         ScriptAssignment.objects.select_related(
-            'examination', 'subject', 'student', 'examiner', 'summary'
+            'examination', 'course', 'student', 'examiner', 'summary'
         ),
         pk=assignment_id,
     )

@@ -19,12 +19,12 @@ urlpatterns = [
     path('examinations/<int:pk>/edit/', views.examination_edit, name='examination_edit'),
     path('examinations/<int:pk>/delete/', views.examination_delete, name='examination_delete'),
 
-    # Subjects
-    path('subjects/', views.subject_list, name='subject_list'),
-    path('subjects/create/', views.subject_create, name='subject_create'),
-    path('subjects/upload/', views.subject_bulk_upload, name='subject_bulk_upload'),
-    path('subjects/upload/confirm/', views.subject_bulk_confirm, name='subject_bulk_confirm'),
-    path('subjects/download-template/', views.subject_download_template, name='subject_download_template'),
-    path('subjects/<int:pk>/edit/', views.subject_edit, name='subject_edit'),
-    path('subjects/<int:pk>/delete/', views.subject_delete, name='subject_delete'),
+    # Courses
+    path('courses/', views.course_list, name='course_list'),
+    path('courses/create/', views.course_create, name='course_create'),
+    path('courses/upload/', views.course_bulk_upload, name='course_bulk_upload'),
+    path('courses/upload/confirm/', views.course_bulk_confirm, name='course_bulk_confirm'),
+    path('courses/download-template/', views.course_download_template, name='course_download_template'),
+    path('courses/<int:pk>/edit/', views.course_edit, name='course_edit'),
+    path('courses/<int:pk>/delete/', views.course_delete, name='course_delete'),
 ]

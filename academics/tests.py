@@ -1,10 +1,12 @@
 import io
 from decimal import Decimal
 import openpyxl
+from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.db import IntegrityError
 from django.test import Client, TestCase
 from django.urls import reverse
-from academics.models import Student, Subject
+from academics.models import Course, Student
 from accounts.models import User
 
 
@@ -126,74 +128,145 @@ class StudentBulkUploadTests(TestCase):
         self.assertTrue(res_upload.context['summary']['has_errors'])
 
 
-class SubjectBulkUploadTests(TestCase):
+class CourseBulkUploadTests(TestCase):
     def setUp(self):
         self.client = Client()
         self.admin = User.objects.create_superuser(
-            username='admin_subject',
-            email='admin_subject@test.edu',
+            username='admin_course',
+            email='admin_course@test.edu',
             password='adminpassword123',
             role=User.Role.ADMIN
         )
-        self.client.login(username='admin_subject', password='adminpassword123')
+        self.client.login(username='admin_course', password='adminpassword123')
 
-    def test_subject_download_template_excel(self):
-        """Administrator can download the standardized subject Excel (.xlsx) template with packet_number."""
-        response = self.client.get(reverse('academics:subject_download_template'))
+    def test_course_download_template_excel(self):
+        """Administrator can download the standardized course Excel (.xlsx) template with packet_number and number_of_answer_scripts."""
+        response = self.client.get(reverse('academics:course_download_template'))
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response['Content-Type'], 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
-        self.assertIn('attachment; filename="devs_subject_upload_template.xlsx"', response['Content-Disposition'])
+        self.assertIn('attachment; filename="devs_course_upload_template.xlsx"', response['Content-Disposition'])
 
         wb = openpyxl.load_workbook(io.BytesIO(response.content))
         sheet = wb.active
         headers = [cell.value for cell in sheet[1]]
         self.assertIn('Packet Number', headers)
-        self.assertIn('Subject Code', headers)
+        self.assertIn('Course Code', headers)
+        self.assertIn('Number of Answer Scripts', headers)
 
-    def test_subject_bulk_upload_preview_and_confirm_flow(self):
-        """Tests uploading subjects with packet_number and verifying preview and atomic confirm."""
+    def test_course_bulk_upload_preview_and_confirm_flow(self):
+        """Tests uploading courses with packet_number and number_of_answer_scripts and verifying preview and atomic confirm."""
         wb = openpyxl.Workbook()
         ws = wb.active
-        ws.append(["Subject Code", "Subject Name", "Department", "Semester", "Maximum Total Marks", "Packet Number"])
-        ws.append(["CS801", "Compiler Design", "Computer Science", 6, 100, 105])
-        ws.append(["CS802", "Network Security", "Computer Science", 6, 100, 106])
+        ws.append([
+            "Course Code", "Course Name", "Department", "Semester",
+            "Maximum Total Marks", "Packet Number", "Number of Answer Scripts",
+        ])
+        ws.append(["CS801", "Compiler Design", "Computer Science", 6, 100, 105, 65])
+        ws.append(["CS802", "Network Security", "Computer Science", 6, 100, 106, 58])
 
         out = io.BytesIO()
         wb.save(out)
         out.seek(0)
 
-        file = SimpleUploadedFile("subjects.xlsx", out.read(), content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+        file = SimpleUploadedFile("courses.xlsx", out.read(), content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
 
         # Step 1: Upload and preview
-        res_upload = self.client.post(reverse('academics:subject_bulk_upload'), {'file': file})
+        res_upload = self.client.post(reverse('academics:course_bulk_upload'), {'file': file})
         self.assertEqual(res_upload.status_code, 200)
         self.assertTrue(res_upload.context['can_confirm'])
         self.assertEqual(res_upload.context['summary']['valid_count'], 2)
-        self.assertFalse(Subject.objects.filter(subject_code='CS801').exists())
+        self.assertFalse(Course.objects.filter(course_code='CS801').exists())
 
         # Step 2: Confirm
-        res_confirm = self.client.post(reverse('academics:subject_bulk_confirm'))
+        res_confirm = self.client.post(reverse('academics:course_bulk_confirm'))
         self.assertEqual(res_confirm.status_code, 302)
-        self.assertTrue(Subject.objects.filter(subject_code='CS801').exists())
-        sub = Subject.objects.get(subject_code='CS801')
-        self.assertEqual(sub.packet_number, 105)
-        self.assertEqual(sub.maximum_total_marks, Decimal('100.0'))
-        self.assertEqual(sub.questions.count(), 28)
+        self.assertTrue(Course.objects.filter(course_code='CS801').exists())
+        course = Course.objects.get(course_code='CS801')
+        self.assertEqual(course.packet_number, 105)
+        self.assertEqual(course.number_of_answer_scripts, 65)
+        self.assertEqual(course.maximum_total_marks, Decimal('100.0'))
+        self.assertEqual(course.questions.count(), 28)
 
-    def test_subject_bulk_upload_missing_packet_number_rejected(self):
-        """Subject upload missing packet_number is rejected."""
+    def test_course_bulk_upload_missing_packet_number_rejected(self):
+        """Course upload missing packet_number is rejected."""
         wb = openpyxl.Workbook()
         ws = wb.active
-        ws.append(["Subject Code", "Subject Name", "Department", "Semester", "Maximum Total Marks", "Packet Number"])
-        ws.append(["CS803", "Data Mining", "Computer Science", 6, 100, ""])
+        ws.append([
+            "Course Code", "Course Name", "Department", "Semester",
+            "Maximum Total Marks", "Packet Number", "Number of Answer Scripts",
+        ])
+        ws.append(["CS803", "Data Mining", "Computer Science", 6, 100, "", 40])
 
         out = io.BytesIO()
         wb.save(out)
         out.seek(0)
 
-        file = SimpleUploadedFile("sub_invalid.xlsx", out.read(), content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
-        res_upload = self.client.post(reverse('academics:subject_bulk_upload'), {'file': file})
+        file = SimpleUploadedFile("course_invalid.xlsx", out.read(), content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+        res_upload = self.client.post(reverse('academics:course_bulk_upload'), {'file': file})
         self.assertEqual(res_upload.status_code, 200)
         self.assertFalse(res_upload.context['can_confirm'])
         self.assertEqual(res_upload.context['summary']['error_count'], 1)
-        self.assertFalse(Subject.objects.filter(subject_code='CS803').exists())
+        self.assertFalse(Course.objects.filter(course_code='CS803').exists())
+
+    def test_course_bulk_upload_invalid_number_of_answer_scripts_rejected(self):
+        """Course upload with zero, negative, or missing number_of_answer_scripts is rejected."""
+        wb = openpyxl.Workbook()
+        ws = wb.active
+        ws.append([
+            "Course Code", "Course Name", "Department", "Semester",
+            "Maximum Total Marks", "Packet Number", "Number of Answer Scripts",
+        ])
+        ws.append(["CS804", "Distributed Systems", "Computer Science", 6, 100, 107, 0])
+        ws.append(["CS805", "Cloud Security", "Computer Science", 6, 100, 108, -5])
+        ws.append(["CS806", "Edge Computing", "Computer Science", 6, 100, 109, ""])
+
+        out = io.BytesIO()
+        wb.save(out)
+        out.seek(0)
+
+        file = SimpleUploadedFile("course_invalid_scripts.xlsx", out.read(), content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+        res_upload = self.client.post(reverse('academics:course_bulk_upload'), {'file': file})
+        self.assertEqual(res_upload.status_code, 200)
+        self.assertFalse(res_upload.context['can_confirm'])
+        self.assertEqual(res_upload.context['summary']['error_count'], 3)
+        self.assertFalse(Course.objects.filter(course_code__in=['CS804', 'CS805', 'CS806']).exists())
+
+    def test_course_number_of_answer_scripts_validation_and_db_constraint(self):
+        """number_of_answer_scripts enforces positive integer >= 1 at form, model, and database levels."""
+        # Form rejects 0 and negative values
+        res_zero = self.client.post(reverse('academics:course_create'), {
+            'course_code': 'CS810',
+            'course_name': 'Test Zero Scripts',
+            'department': 'Computer Science',
+            'semester': 5,
+            'maximum_total_marks': 75,
+            'packet_number': 110,
+            'number_of_answer_scripts': 0,
+        })
+        self.assertEqual(res_zero.status_code, 200)
+        self.assertFalse(Course.objects.filter(course_code='CS810').exists())
+
+        # Model full_clean rejects 0
+        course_zero = Course(
+            course_code='CS811',
+            course_name='Model Validation Test',
+            department='Computer Science',
+            semester=5,
+            maximum_total_marks=Decimal('75.00'),
+            packet_number=111,
+            number_of_answer_scripts=0,
+        )
+        with self.assertRaises(ValidationError):
+            course_zero.full_clean()
+
+        # Database CheckConstraint rejects 0 even on direct save
+        with self.assertRaises(IntegrityError):
+            Course.objects.create(
+                course_code='CS812',
+                course_name='DB Constraint Test',
+                department='Computer Science',
+                semester=5,
+                maximum_total_marks=Decimal('75.00'),
+                packet_number=112,
+                number_of_answer_scripts=0,
+            )

@@ -10,9 +10,9 @@
         <div class="px-7 py-5 bg-stone-50/80 border-b border-stone-100 flex justify-between items-center">
             <div>
                 <h3 class="font-black text-slate-900 text-base leading-tight">{{ title }}</h3>
-                <span class="text-xs text-slate-500 font-mono font-medium">{{ subject.subject_code }} &bull; {{ subject.subject_name }}</span>
+                <span class="text-xs text-slate-500 font-mono font-medium">{{ course.course_code }} &bull; {{ course.course_name }}</span>
             </div>
-            <a href="{% url 'valuation:question_subject_manage' subject.pk %}" class="btn-pill-secondary text-xs py-1.5 px-3.5">
+            <a href="{% url 'valuation:question_course_manage' course.pk %}" class="btn-pill-secondary text-xs py-1.5 px-3.5">
                 &larr; Cancel
             </a>
         </div>
@@ -60,7 +60,7 @@
             </div>
 
             <div class="pt-5 border-t border-stone-100 flex justify-end space-x-3">
-                <a href="{% url 'valuation:question_subject_manage' subject.pk %}" class="btn-pill-secondary text-xs font-semibold py-2.5 px-4">
+                <a href="{% url 'valuation:question_course_manage' course.pk %}" class="btn-pill-secondary text-xs font-semibold py-2.5 px-4">
                     Cancel
                 </a>
                 <button type="submit" class="btn-pill-primary text-xs font-bold py-2.5 px-5 shadow-glow-brand">

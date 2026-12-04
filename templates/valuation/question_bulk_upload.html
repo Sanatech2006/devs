@@ -17,8 +17,8 @@
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
                 <span>Download Excel Template (.XLSX)</span>
             </a>
-            <a href="{% url 'academics:subject_list' %}" class="btn-pill-secondary text-xs py-1.5 px-3.5">
-                Subjects List &rarr;
+            <a href="{% url 'academics:course_list' %}" class="btn-pill-secondary text-xs py-1.5 px-3.5">
+                Courses List &rarr;
             </a>
         </div>
     </div>
@@ -32,7 +32,7 @@
                 </span>
                 <h2 class="text-xl sm:text-2xl font-black tracking-tight text-white">Batch Upload Dynamic Question Patterns</h2>
                 <p class="text-xs sm:text-sm text-slate-300 mt-1 max-w-2xl leading-relaxed">
-                    Upload question pattern distributions for curriculum subjects in bulk using standard Microsoft Excel (.xlsx) spreadsheets. Uploading rows for a course code replaces its current question pattern (when no student marks have been recorded yet).
+                    Upload question pattern distributions for curriculum courses in bulk using standard Microsoft Excel (.xlsx) spreadsheets. Uploading rows for a course code replaces its current question pattern (when no student marks have been recorded yet).
                 </p>
             </div>
             <div class="p-3.5 bg-white/10 rounded-2xl border border-white/10 backdrop-blur-sm text-xs space-y-1 text-slate-200">
@@ -64,16 +64,16 @@
                 </thead>
                 <tbody class="divide-y divide-stone-100 font-mono text-[11px]">
                     <tr class="hover:bg-warm-50/40">
-                        <td class="py-2.5 px-4 font-bold text-brand-700">Subject Code</td>
+                        <td class="py-2.5 px-4 font-bold text-brand-700">Course Code</td>
                         <td class="py-2.5 px-4"><span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 font-bold border border-rose-200">Yes (Mandatory)</span></td>
-                        <td class="py-2.5 px-4 text-slate-500">subject_code, code, sub_code</td>
-                        <td class="py-2.5 px-4 text-slate-800 font-sans">Must match an existing registered subject code in the database (e.g. <code class="font-mono text-brand-600">CS301</code>)</td>
+                        <td class="py-2.5 px-4 text-slate-500">course_code, code</td>
+                        <td class="py-2.5 px-4 text-slate-800 font-sans">Must match an existing registered course code in the database (e.g. <code class="font-mono text-brand-600">CS301</code>)</td>
                     </tr>
                     <tr class="hover:bg-warm-50/40">
                         <td class="py-2.5 px-4 font-bold text-brand-700">Question</td>
                         <td class="py-2.5 px-4"><span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 font-bold border border-rose-200">Yes (Mandatory)</span></td>
                         <td class="py-2.5 px-4 text-slate-500">question, question_number, qno</td>
-                        <td class="py-2.5 px-4 text-slate-800 font-sans">Question identifier (e.g. <code class="font-mono text-brand-600">Q1</code>, <code class="font-mono text-brand-600">Q2a</code>, <code class="font-mono text-brand-600">28</code>). Max 20 chars. Must be unique per subject.</td>
+                        <td class="py-2.5 px-4 text-slate-800 font-sans">Question identifier (e.g. <code class="font-mono text-brand-600">Q1</code>, <code class="font-mono text-brand-600">Q2a</code>, <code class="font-mono text-brand-600">28</code>). Max 20 chars. Must be unique per course.</td>
                     </tr>
                     <tr class="hover:bg-warm-50/40">
                         <td class="py-2.5 px-4 font-bold text-brand-700">Max Marks</td>
@@ -121,7 +121,7 @@
                     </div>
                     <div>
                         <label for="question_file_input" class="block text-sm font-bold text-slate-900 cursor-pointer">Choose Excel (.xlsx) Spreadsheet</label>
-                        <p class="text-xs text-slate-500">Columns: Subject Code, Question, Max Marks, Category. File size max 10MB.</p>
+                        <p class="text-xs text-slate-500">Columns: Course Code, Question, Max Marks, Category. File size max 10MB.</p>
                     </div>
                 </div>
                 {{ form.file }}
@@ -174,7 +174,7 @@
                     <div>
                         <h4 class="text-sm font-bold text-emerald-950">Pre-Validation Succeeded: All Question Pattern Records Are Valid</h4>
                         <p class="text-xs text-emerald-800 mt-0.5">
-                            Every question row meets subject association and taxonomy category rules. Click below to confirm and commit these <strong>{{ summary.valid_count }}</strong> questions into the database.
+                            Every question row meets course association and taxonomy category rules. Click below to confirm and commit these <strong>{{ summary.valid_count }}</strong> questions into the database.
                         </p>
                     </div>
                 </div>
@@ -223,8 +223,8 @@
                         <tr class="bg-stone-50/70 text-slate-600 uppercase font-bold tracking-wider border-b border-stone-200">
                             <th class="py-3 px-4 w-12 text-center">Row</th>
                             <th class="py-3 px-4 w-28">Status</th>
-                            <th class="py-3 px-4">Subject Code</th>
-                            <th class="py-3 px-4">Subject Name</th>
+                            <th class="py-3 px-4">Course Code</th>
+                            <th class="py-3 px-4">Course Name</th>
                             <th class="py-3 px-4">Question #</th>
                             <th class="py-3 px-4 w-24 text-center">Max Marks</th>
                             <th class="py-3 px-4 w-28 text-center">Category</th>
@@ -246,11 +246,11 @@
                                 </span>
                                 {% endif %}
                             </td>
-                            <td class="py-3 px-4 font-mono font-bold {% if not item.subject_code %}text-rose-500 italic{% else %}text-brand-700{% endif %}">
-                                {{ item.subject_code|default:"[Missing]" }}
+                            <td class="py-3 px-4 font-mono font-bold {% if not item.course_code %}text-rose-500 italic{% else %}text-brand-700{% endif %}">
+                                {{ item.course_code|default:"[Missing]" }}
                             </td>
                             <td class="py-3 px-4 font-semibold text-slate-700">
-                                {{ item.subject_name|default:"[Unknown Subject]" }}
+                                {{ item.course_name|default:"[Unknown Course]" }}
                             </td>
                             <td class="py-3 px-4 font-mono font-bold text-slate-900">
                                 {{ item.question|default:"[Missing]" }}

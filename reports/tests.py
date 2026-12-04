@@ -5,7 +5,7 @@ from django.test import Client, TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from academics.models import Examination, Student, Subject
+from academics.models import Course, Examination, Student
 from accounts.models import StaffProfile, User
 from valuation.models import EvaluationSummary, Question, ScriptAssignment
 
@@ -40,12 +40,13 @@ class ReportsViewsTests(TestCase):
             end_date=timezone.now().date() + timezone.timedelta(days=14),
             status=Examination.Status.ACTIVE,
         )
-        self.subject = Subject.objects.create(
-            subject_code='CS501',
-            subject_name='Software Engineering',
+        self.course = Course.objects.create(
+            course_code='CS501',
+            course_name='Software Engineering',
             department='CSE',
             semester=5,
             maximum_total_marks=Decimal('100.00'),
+            number_of_answer_scripts=45,
         )
         self.student_formula = Student.objects.create(
             register_number='REG_REP_01',
@@ -57,7 +58,7 @@ class ReportsViewsTests(TestCase):
         )
         self.assignment = ScriptAssignment.objects.create(
             examination=self.exam,
-            subject=self.subject,
+            course=self.course,
             student=self.student_formula,
             examiner=self.examiner,
             assigned_by=self.admin,
@@ -85,7 +86,7 @@ class ReportsViewsTests(TestCase):
         response = self.client.get(reverse('reports:progress_report'), {'exam': self.exam.id})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(len(response.context['exam_stats']), 1)
-        self.assertEqual(len(response.context['subject_stats']), 1)
+        self.assertEqual(len(response.context['course_stats']), 1)
         self.assertEqual(len(response.context['examiner_stats']), 1)
 
     def test_marksheet_report_pagination_and_search(self):
@@ -104,7 +105,7 @@ class ReportsViewsTests(TestCase):
 
     def test_all_core_pages_render_without_template_errors(self):
         Question.objects.create(
-            subject=self.subject,
+            course=self.course,
             question_number='Q1',
             category=Question.Category.LOT,
             maximum_marks=Decimal('10.00'),
@@ -112,7 +113,7 @@ class ReportsViewsTests(TestCase):
         )
         draft_assignment = ScriptAssignment.objects.create(
             examination=self.exam,
-            subject=self.subject,
+            course=self.course,
             student=Student.objects.create(
                 register_number='REG_REP_02',
                 student_name='Smoke Student',
@@ -132,9 +133,9 @@ class ReportsViewsTests(TestCase):
             reverse('accounts:staff_list'),
             reverse('academics:student_list'),
             reverse('academics:examination_list'),
-            reverse('academics:subject_list'),
+            reverse('academics:course_list'),
             reverse('valuation:question_hub'),
-            reverse('valuation:question_subject_manage', args=[self.subject.id]),
+            reverse('valuation:question_course_manage', args=[self.course.id]),
             reverse('valuation:assignment_list'),
             reverse('valuation:monitoring_list'),
             reverse('valuation:marks_view', args=[self.assignment.id]),

@@ -7,13 +7,13 @@ from django.shortcuts import get_object_or_404, redirect, render
 
 from accounts.decorators import admin_required
 from .excel_utils import generate_excel_workbook, read_spreadsheet_rows, workbook_to_http_response
-from .forms import ExaminationForm, StudentBulkUploadForm, StudentForm, SubjectBulkUploadForm, SubjectForm
-from .models import Examination, Student, Subject
+from .forms import CourseBulkUploadForm, CourseForm, ExaminationForm, StudentBulkUploadForm, StudentForm
+from .models import Course, Examination, Student
 from .services.bulk_import import (
+    commit_course_import,
     commit_student_import,
-    commit_subject_import,
+    validate_course_spreadsheet,
     validate_student_spreadsheet,
-    validate_subject_spreadsheet,
 )
 
 logger = logging.getLogger(__name__)
@@ -324,32 +324,32 @@ def examination_delete(request, pk):
 
 
 # ---------------------
-# Subject Management
+# Course Management
 # ---------------------
 @admin_required
-def subject_list(request):
+def course_list(request):
     query = request.GET.get('q', '').strip()
     dept = request.GET.get('dept', '').strip()
 
-    subjects = Subject.objects.annotate(
+    courses = Course.objects.annotate(
         question_count=Count('questions', distinct=True),
         assignment_count=Count('script_assignments', distinct=True),
     ).all()
 
     if query:
-        subjects = subjects.filter(
-            Q(subject_code__icontains=query) |
-            Q(subject_name__icontains=query)
+        courses = courses.filter(
+            Q(course_code__icontains=query) |
+            Q(course_name__icontains=query)
         )
     if dept:
-        subjects = subjects.filter(department=dept)
+        courses = courses.filter(department=dept)
 
-    departments = Subject.objects.values_list('department', flat=True).distinct().order_by('department')
+    departments = Course.objects.values_list('department', flat=True).distinct().order_by('department')
 
-    paginator = Paginator(subjects, 15)
+    paginator = Paginator(courses, 15)
     page_obj = paginator.get_page(request.GET.get('page'))
 
-    return render(request, 'academics/subject_list.html', {
+    return render(request, 'academics/course_list.html', {
         'page_obj': page_obj,
         'query': query,
         'selected_dept': dept,
@@ -359,116 +359,125 @@ def subject_list(request):
 
 
 @admin_required
-def subject_create(request):
+def course_create(request):
     if request.method == 'POST':
-        form = SubjectForm(request.POST)
+        form = CourseForm(request.POST)
         if form.is_valid():
             from valuation.services.default_pattern import apply_default_question_pattern
 
-            subject = form.save()
-            created_qs = apply_default_question_pattern(subject)
+            course = form.save()
+            created_qs = apply_default_question_pattern(course)
             messages.success(
                 request,
-                f"Subject '{subject.subject_code} - {subject.subject_name}' created with {created_qs} default questions. "
+                f"Course '{course.course_code} - {course.course_name}' created with {created_qs} default questions. "
                 "You can customize the pattern anytime via Excel upload."
             )
-            return redirect('valuation:question_subject_manage', subject_id=subject.pk)
+            return redirect('valuation:question_course_manage', course_id=course.pk)
     else:
-        form = SubjectForm()
+        form = CourseForm()
 
-    return render(request, 'academics/subject_form.html', {
+    return render(request, 'academics/course_form.html', {
         'form': form,
-        'title': 'Add New Subject',
+        'title': 'Add New Course',
         'is_edit': False,
     })
 
 
 @admin_required
-def subject_edit(request, pk):
-    subject = get_object_or_404(Subject, pk=pk)
+def course_edit(request, pk):
+    course = get_object_or_404(Course, pk=pk)
     if request.method == 'POST':
-        form = SubjectForm(request.POST, instance=subject)
+        form = CourseForm(request.POST, instance=course)
         if form.is_valid():
             form.save()
-            messages.success(request, f"Subject '{subject.subject_code}' updated successfully.")
-            return redirect('academics:subject_list')
+            messages.success(request, f"Course '{course.course_code}' updated successfully.")
+            return redirect('academics:course_list')
     else:
-        form = SubjectForm(instance=subject)
+        form = CourseForm(instance=course)
 
-    return render(request, 'academics/subject_form.html', {
+    return render(request, 'academics/course_form.html', {
         'form': form,
-        'subject': subject,
-        'title': f'Edit Subject: {subject.subject_code}',
+        'course': course,
+        'title': f'Edit Course: {course.course_code}',
         'is_edit': True,
     })
 
 
 @admin_required
-def subject_delete(request, pk):
-    subject = get_object_or_404(Subject, pk=pk)
-    assignments_count = subject.script_assignments.count()
+def course_delete(request, pk):
+    course = get_object_or_404(Course, pk=pk)
+    assignments_count = course.script_assignments.count()
     if assignments_count > 0:
         messages.error(
             request,
-            f"Cannot delete subject '{subject.subject_code}'. There are {assignments_count} script assignments associated with it."
+            f"Cannot delete course '{course.course_code}'. There are {assignments_count} script assignments associated with it."
         )
-        return redirect('academics:subject_list')
+        return redirect('academics:course_list')
 
     if request.method == 'POST':
-        code = subject.subject_code
-        subject.delete()
-        messages.success(request, f"Subject '{code}' deleted successfully.")
-        return redirect('academics:subject_list')
+        code = course.course_code
+        course.delete()
+        messages.success(request, f"Course '{code}' deleted successfully.")
+        return redirect('academics:course_list')
 
-    return render(request, 'academics/subject_confirm_delete.html', {'subject': subject})
+    return render(request, 'academics/course_confirm_delete.html', {'course': course})
 
 
 @admin_required
-def subject_download_template(request):
-    """Serves a standardized Microsoft Excel (.xlsx) template for bulk subject curriculum ingestion."""
-    headers = ['Subject Code', 'Subject Name', 'Department', 'Semester', 'Maximum Total Marks', 'Packet Number']
+def course_download_template(request):
+    """Serves a standardized Microsoft Excel (.xlsx) template for bulk course management ingestion."""
+    headers = [
+        'Course Code',
+        'Course Name',
+        'Department',
+        'Semester',
+        'Maximum Total Marks',
+        'Packet Number',
+        'Number of Answer Scripts',
+    ]
     sample_rows = [
-        ['CS301', 'Database Management Systems', 'Computer Science and Engineering', 5, 75, 101],
-        ['CS302', 'Operating Systems', 'Computer Science and Engineering', 5, 75, 102],
-        ['IT303', 'Cloud Computing & Virtualization', 'Information Technology', 5, 75, 103],
+        ['CS301', 'Database Management Systems', 'Computer Science and Engineering', 5, 75, 101, 60],
+        ['CS302', 'Operating Systems', 'Computer Science and Engineering', 5, 75, 102, 60],
+        ['IT303', 'Cloud Computing & Virtualization', 'Information Technology', 5, 75, 103, 55],
     ]
     wb = generate_excel_workbook(
-        sheet_title="Subject Curriculum",
+        sheet_title="Course Management",
         headers=headers,
         sample_rows=sample_rows,
     )
-    return workbook_to_http_response(wb, "devs_subject_upload_template.xlsx")
+    return workbook_to_http_response(wb, "devs_course_upload_template.xlsx")
 
 
 @admin_required
-def subject_bulk_upload(request):
-    """Step 1: Upload and pre-validate subject curriculum records from an Excel or CSV file."""
+def course_bulk_upload(request):
+    """Step 1: Upload and pre-validate course curriculum records from an Excel or CSV file."""
     preview_rows = None
     summary = None
     can_confirm = False
 
     if request.method == 'POST':
-        form = SubjectBulkUploadForm(request.POST, request.FILES)
+        form = CourseBulkUploadForm(request.POST, request.FILES)
         if form.is_valid():
             uploaded_file = request.FILES['file']
             try:
                 rows_data = read_spreadsheet_rows(uploaded_file)
             except Exception as exc:
-                logger.warning("Failed reading subject spreadsheet '%s': %s", uploaded_file.name, exc)
+                logger.warning("Failed reading course spreadsheet '%s': %s", uploaded_file.name, exc)
                 messages.error(request, f"Error reading file '{uploaded_file.name}'. Please upload a valid Excel or CSV file.")
-                return render(request, 'academics/subject_bulk_upload.html', {'form': form})
+                return render(request, 'academics/course_bulk_upload.html', {'form': form})
 
             if not rows_data or len(rows_data) < 2:
                 messages.error(request, "The uploaded file is empty or missing a header row with data rows.")
-                return render(request, 'academics/subject_bulk_upload.html', {'form': form})
+                return render(request, 'academics/course_bulk_upload.html', {'form': form})
 
-            preview_rows, summary, can_confirm, missing_cols = validate_subject_spreadsheet(rows_data)
+            preview_rows, summary, can_confirm, missing_cols = validate_course_spreadsheet(rows_data)
             if missing_cols:
                 messages.error(
                     request,
-                    f"Uploaded file is missing required columns: {', '.join(missing_cols)}. Packet Number is strictly mandatory."
+                    f"Uploaded file is missing required columns: {', '.join(missing_cols)}. "
+                    "Packet Number and Number of Answer Scripts are strictly mandatory."
                 )
-                return render(request, 'academics/subject_bulk_upload.html', {
+                return render(request, 'academics/course_bulk_upload.html', {
                     'form': form,
                     'preview_rows': None,
                     'summary': None,
@@ -476,37 +485,38 @@ def subject_bulk_upload(request):
                 })
 
             if can_confirm:
-                request.session['subject_preview_data'] = [
+                request.session['course_preview_data'] = [
                     {
-                        'subject_code': r['subject_code'],
-                        'subject_name': r['subject_name'],
+                        'course_code': r['course_code'],
+                        'course_name': r['course_name'],
                         'department': r['department'],
                         'semester': int(r['semester']),
                         'maximum_total_marks': str(r['maximum_total_marks']),
                         'packet_number': int(r['packet_number']),
+                        'number_of_answer_scripts': int(r['number_of_answer_scripts']),
                     }
                     for r in preview_rows
                 ]
                 messages.success(
                     request,
-                    f"Spreadsheet validated successfully! All {summary['total_count']} subject records are valid. "
+                    f"Spreadsheet validated successfully! All {summary['total_count']} course records are valid. "
                     "Please review the preview table and click 'Confirm & Import to Database' below."
                 )
             else:
-                request.session.pop('subject_preview_data', None)
+                request.session.pop('course_preview_data', None)
                 if summary['total_count'] == 0:
                     messages.warning(request, "No data rows were found in the uploaded file.")
                 else:
                     messages.error(
                         request,
                         f"Validation Failed: {summary['error_count']} of {summary['total_count']} rows contain errors. "
-                        "No subjects were saved. Please review the highlighted errors below, correct your spreadsheet, and upload again."
+                        "No courses were saved. Please review the highlighted errors below, correct your spreadsheet, and upload again."
                     )
     else:
-        request.session.pop('subject_preview_data', None)
-        form = SubjectBulkUploadForm()
+        request.session.pop('course_preview_data', None)
+        form = CourseBulkUploadForm()
 
-    return render(request, 'academics/subject_bulk_upload.html', {
+    return render(request, 'academics/course_bulk_upload.html', {
         'form': form,
         'preview_rows': preview_rows,
         'summary': summary,
@@ -515,27 +525,27 @@ def subject_bulk_upload(request):
 
 
 @admin_required
-def subject_bulk_confirm(request):
-    """Step 2: Commit verified subject records from session to the database atomically."""
+def course_bulk_confirm(request):
+    """Step 2: Commit verified course records from session to the database atomically."""
     if request.method != 'POST':
-        return redirect('academics:subject_bulk_upload')
+        return redirect('academics:course_bulk_upload')
 
-    records = request.session.pop('subject_preview_data', None)
+    records = request.session.pop('course_preview_data', None)
     if not records:
         messages.error(
             request,
             "No pending preview data found to confirm, or the verification session expired. Please re-upload your Excel file."
         )
-        return redirect('academics:subject_bulk_upload')
+        return redirect('academics:course_bulk_upload')
 
     try:
-        created_count = commit_subject_import(records)
+        created_count = commit_course_import(records)
         messages.success(
             request,
-            f"Bulk Upload Successful: {created_count} subject curriculum record(s) have been permanently saved to the institutional database."
+            f"Bulk Upload Successful: {created_count} course management record(s) have been permanently saved to the institutional database."
         )
-        return redirect('academics:subject_list')
+        return redirect('academics:course_list')
     except Exception:
-        logger.exception("Unexpected error during subject bulk import")
-        messages.error(request, "An unexpected database error occurred while importing subject records. No records were saved.")
-        return redirect('academics:subject_bulk_upload')
+        logger.exception("Unexpected error during course bulk import")
+        messages.error(request, "An unexpected database error occurred while importing course records. No records were saved.")
+        return redirect('academics:course_bulk_upload')

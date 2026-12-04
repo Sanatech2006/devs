@@ -49,10 +49,10 @@
                 {% endfor %}
             </select>
 
-            <select name="subject" class="px-4 py-2.5 rounded-full border border-stone-200 text-xs sm:text-sm font-semibold text-slate-800 bg-stone-50/50 hover:bg-white focus:border-brand-600 focus:ring-4 focus:ring-brand-500/10 outline-none transition cursor-pointer shadow-xs">
-                <option value="">All Subjects</option>
-                {% for s in subjects %}
-                <option value="{{ s.id }}" {% if selected_subject == s.id|stringformat:"s" %}selected{% endif %}>{{ s.subject_code }}</option>
+            <select name="course" class="px-4 py-2.5 rounded-full border border-stone-200 text-xs sm:text-sm font-semibold text-slate-800 bg-stone-50/50 hover:bg-white focus:border-brand-600 focus:ring-4 focus:ring-brand-500/10 outline-none transition cursor-pointer shadow-xs">
+                <option value="">All Courses</option>
+                {% for c in courses %}
+                <option value="{{ c.id }}" {% if selected_course == c.id|stringformat:"s" %}selected{% endif %}>{{ c.course_code }}</option>
                 {% endfor %}
             </select>
 
@@ -76,7 +76,7 @@
                 Filter
             </button>
 
-            {% if query or selected_exam or selected_subject or selected_examiner or selected_status %}
+            {% if query or selected_exam or selected_course or selected_examiner or selected_status %}
             <a href="{% url 'valuation:monitoring_list' %}" class="btn-pill-secondary text-xs py-2 px-4">
                 Reset
             </a>
@@ -91,7 +91,7 @@
                 <thead>
                     <tr class="bg-stone-50/70 text-slate-600 border-b border-stone-200 text-xs font-bold uppercase tracking-wider">
                         <th class="py-4 px-5">Student</th>
-                        <th class="py-4 px-5">Subject</th>
+                        <th class="py-4 px-5">Course</th>
                         <th class="py-4 px-5">Examiner</th>
                         <th class="py-4 px-5">Status</th>
                         <th class="py-4 px-5">LOT / MOT / HOT</th>
@@ -109,8 +109,8 @@
                             <span class="font-bold text-slate-900 text-sm block">{{ a.student.student_name }}</span>
                         </td>
                         <td class="py-3.5 px-5 font-mono">
-                            <span class="font-bold text-slate-800 block text-xs">{{ a.subject.subject_code }}</span>
-                            <span class="text-[11px] text-slate-500 block truncate max-w-xs font-sans">{{ a.subject.subject_name }}</span>
+                            <span class="font-bold text-slate-800 block text-xs">{{ a.course.course_code }}</span>
+                            <span class="text-[11px] text-slate-500 block truncate max-w-xs font-sans">{{ a.course.course_name }}</span>
                         </td>
                         <td class="py-3.5 px-5">
                             <span class="font-semibold text-slate-800 block text-xs">
@@ -150,7 +150,7 @@
                         <td class="py-3.5 px-5 font-mono font-bold text-slate-800 text-sm">
                             {% if a.summary %}
                             <span class="text-emerald-700 font-black text-base">{{ a.summary.grand_total }}</span> 
-                            <span class="text-[11px] text-slate-400 font-normal">/ {{ a.subject.maximum_total_marks }}</span>
+                            <span class="text-[11px] text-slate-400 font-normal">/ {{ a.course.maximum_total_marks }}</span>
                             {% else %}
                             <span class="text-slate-400 font-normal">&mdash;</span>
                             {% endif %}
@@ -186,12 +186,12 @@
             </span>
             <div class="flex space-x-2">
                 {% if page_obj.has_previous %}
-                <a href="?page={{ page_obj.previous_page_number }}{% if query %}&q={{ query }}{% endif %}{% if selected_exam %}&exam={{ selected_exam }}{% endif %}{% if selected_subject %}&subject={{ selected_subject }}{% endif %}{% if selected_examiner %}&examiner={{ selected_examiner }}{% endif %}{% if selected_status %}&status={{ selected_status }}{% endif %}" class="btn-pill-secondary text-xs py-1 px-3">
+                <a href="?page={{ page_obj.previous_page_number }}{% if query %}&q={{ query }}{% endif %}{% if selected_exam %}&exam={{ selected_exam }}{% endif %}{% if selected_course %}&course={{ selected_course }}{% endif %}{% if selected_examiner %}&examiner={{ selected_examiner }}{% endif %}{% if selected_status %}&status={{ selected_status }}{% endif %}" class="btn-pill-secondary text-xs py-1 px-3">
                     &larr; Previous
                 </a>
                 {% endif %}
                 {% if page_obj.has_next %}
-                <a href="?page={{ page_obj.next_page_number }}{% if query %}&q={{ query }}{% endif %}{% if selected_exam %}&exam={{ selected_exam }}{% endif %}{% if selected_subject %}&subject={{ selected_subject }}{% endif %}{% if selected_examiner %}&examiner={{ selected_examiner }}{% endif %}{% if selected_status %}&status={{ selected_status }}{% endif %}" class="btn-pill-secondary text-xs py-1 px-3">
+                <a href="?page={{ page_obj.next_page_number }}{% if query %}&q={{ query }}{% endif %}{% if selected_exam %}&exam={{ selected_exam }}{% endif %}{% if selected_course %}&course={{ selected_course }}{% endif %}{% if selected_examiner %}&examiner={{ selected_examiner }}{% endif %}{% if selected_status %}&status={{ selected_status }}{% endif %}" class="btn-pill-secondary text-xs py-1 px-3">
                     Next &rarr;
                 </a>
                 {% endif %}

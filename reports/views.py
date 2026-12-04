@@ -7,7 +7,7 @@ from django.http import HttpResponse
 from django.shortcuts import render
 from django.utils import timezone
 
-from academics.models import Examination, Student, Subject
+from academics.models import Course, Examination, Student
 from accounts.decorators import admin_required
 from core.utils import sanitize_csv_cell
 from valuation.models import EvaluationAuditLog, ScriptAssignment
@@ -17,19 +17,19 @@ User = get_user_model()
 
 def _filter_marksheet_assignments(request):
     exam_id = request.GET.get('exam', '').strip()
-    subject_id = request.GET.get('subject', '').strip()
+    course_id = request.GET.get('course', '').strip()
     examiner_id = request.GET.get('examiner', '').strip()
     status = request.GET.get('status', '').strip()
     query = request.GET.get('q', '').strip()
 
     assignments = ScriptAssignment.objects.select_related(
-        'examination', 'subject', 'student', 'examiner', 'examiner__staff_profile', 'summary'
+        'examination', 'course', 'student', 'examiner', 'examiner__staff_profile', 'summary'
     ).all()
 
     if exam_id:
         assignments = assignments.filter(examination_id=exam_id)
-    if subject_id:
-        assignments = assignments.filter(subject_id=subject_id)
+    if course_id:
+        assignments = assignments.filter(course_id=course_id)
     if examiner_id:
         assignments = assignments.filter(examiner_id=examiner_id)
     if status:
@@ -42,7 +42,7 @@ def _filter_marksheet_assignments(request):
 
     return assignments, {
         'exam_id': exam_id,
-        'subject_id': subject_id,
+        'course_id': course_id,
         'examiner_id': examiner_id,
         'status': status,
         'query': query,
@@ -54,7 +54,7 @@ def admin_dashboard(request):
     total_staff = User.objects.filter(role=User.Role.EXAMINER).count()
     total_students = Student.objects.count()
     total_examinations = Examination.objects.count()
-    total_subjects = Subject.objects.count()
+    total_courses = Course.objects.count()
 
     assignment_counts = ScriptAssignment.objects.aggregate(
         total=Count('id'),
@@ -71,7 +71,7 @@ def admin_dashboard(request):
 
     recent_logs = EvaluationAuditLog.objects.select_related(
         'script_assignment__student',
-        'script_assignment__subject',
+        'script_assignment__course',
         'performed_by',
     ).order_by('-timestamp')[:8]
 
@@ -87,7 +87,7 @@ def admin_dashboard(request):
         'total_staff': total_staff,
         'total_students': total_students,
         'total_examinations': total_examinations,
-        'total_subjects': total_subjects,
+        'total_courses': total_courses,
         'total_assignments': total_assignments,
         'pending_count': pending_count,
         'in_progress_count': in_progress_count,
@@ -124,30 +124,30 @@ def progress_report(request):
         for ep in exam_progress
     ]
 
-    subject_qs = Subject.objects.all()
+    course_qs = Course.objects.all()
     if exam_id:
-        subject_qs = subject_qs.filter(script_assignments__examination_id=exam_id).distinct()
+        course_qs = course_qs.filter(script_assignments__examination_id=exam_id).distinct()
 
     exam_filter_q = Q(script_assignments__examination_id=exam_id) if exam_id else Q()
-    subject_progress = subject_qs.annotate(
+    course_progress = course_qs.annotate(
         total=Count('script_assignments', filter=exam_filter_q),
         submitted=Count('script_assignments', filter=Q(script_assignments__evaluation_status='SUBMITTED') & exam_filter_q),
         in_progress=Count('script_assignments', filter=Q(script_assignments__evaluation_status='IN_PROGRESS') & exam_filter_q),
         pending=Count('script_assignments', filter=Q(script_assignments__evaluation_status='PENDING') & exam_filter_q),
-    ).filter(total__gt=0).order_by('subject_code')
+    ).filter(total__gt=0).order_by('course_code')
 
-    subject_stats = [
+    course_stats = [
         {
-            'code': sp.subject_code,
-            'name': sp.subject_name,
-            'department': sp.department,
-            'total': sp.total,
-            'submitted': sp.submitted,
-            'in_progress': sp.in_progress,
-            'pending': sp.pending,
-            'percentage': round((sp.submitted / sp.total * 100), 1) if sp.total > 0 else 0,
+            'code': cp.course_code,
+            'name': cp.course_name,
+            'department': cp.department,
+            'total': cp.total,
+            'submitted': cp.submitted,
+            'in_progress': cp.in_progress,
+            'pending': cp.pending,
+            'percentage': round((cp.submitted / cp.total * 100), 1) if cp.total > 0 else 0,
         }
-        for sp in subject_progress
+        for cp in course_progress
     ]
 
     examiner_qs = User.objects.filter(role=User.Role.EXAMINER).select_related('staff_profile')
@@ -181,7 +181,7 @@ def progress_report(request):
         'examinations': examinations,
         'selected_exam': exam_id,
         'exam_stats': exam_stats,
-        'subject_stats': subject_stats,
+        'course_stats': course_stats,
         'examiner_stats': examiner_stats,
     })
 
@@ -202,17 +202,17 @@ def marksheet_report(request):
     page_obj = paginator.get_page(request.GET.get('page'))
 
     examinations = Examination.objects.all()
-    subjects = Subject.objects.all()
+    courses = Course.objects.all()
     examiners = User.objects.filter(role=User.Role.EXAMINER).select_related('staff_profile')
 
     return render(request, 'reports/marksheet_report.html', {
         'page_obj': page_obj,
         'assignments': page_obj,
         'examinations': examinations,
-        'subjects': subjects,
+        'courses': courses,
         'examiners': examiners,
         'selected_exam': filters['exam_id'],
-        'selected_subject': filters['subject_id'],
+        'selected_course': filters['course_id'],
         'selected_examiner': filters['examiner_id'],
         'selected_status': filters['status'],
         'query': filters['query'],
@@ -240,8 +240,8 @@ def marksheet_export_csv(request):
         'Student Name',
         'Department',
         'Examination',
-        'Subject Code',
-        'Subject Name',
+        'Course Code',
+        'Course Name',
         'Examiner Name',
         'LOT Total',
         'MOT Total',
@@ -260,14 +260,14 @@ def marksheet_export_csv(request):
             sanitize_csv_cell(a.student.student_name),
             sanitize_csv_cell(a.student.department),
             sanitize_csv_cell(a.examination.examination_name),
-            sanitize_csv_cell(a.subject.subject_code),
-            sanitize_csv_cell(a.subject.subject_name),
+            sanitize_csv_cell(a.course.course_code),
+            sanitize_csv_cell(a.course.course_name),
             sanitize_csv_cell(staff_name),
             summary.lot_total if summary else '',
             summary.mot_total if summary else '',
             summary.hot_total if summary else '',
             summary.grand_total if summary else '',
-            a.subject.maximum_total_marks,
+            a.course.maximum_total_marks,
             sanitize_csv_cell(a.get_evaluation_status_display()),
             a.submitted_at.strftime('%Y-%m-%d %H:%M') if a.submitted_at else 'N/A',
         ])

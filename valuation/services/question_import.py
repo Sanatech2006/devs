@@ -1,19 +1,19 @@
 from decimal import Decimal, InvalidOperation
 from django.db import transaction
 
-from academics.models import Subject
+from academics.models import Course
 from core.utils import build_preview_summary, extract_row_values, map_spreadsheet_headers
 from valuation.models import Question, StudentMark
 
-QUESTION_REQUIRED_COLS = ['subject_code', 'question', 'max_marks', 'category']
+QUESTION_REQUIRED_COLS = ['course_code', 'question', 'max_marks', 'category']
 
 
 def _normalize_question_header(header):
     if header is None:
         return ''
     s = str(header).strip().lower().replace('_', ' ').replace('-', ' ')
-    if any(x in s for x in ['subject code', 'code', 'sub code', 'course code']):
-        return 'subject_code'
+    if any(x in s for x in ['course code', 'code']):
+        return 'course_code'
     if any(x in s for x in ['question', 'question number', 'qno', 'q no']):
         return 'question'
     if any(x in s for x in ['max marks', 'maximum marks', 'marks']):
@@ -24,17 +24,17 @@ def _normalize_question_header(header):
 
 
 def validate_question_spreadsheet(rows_data):
-    """Validate uploaded question pattern spreadsheet rows for creating or replacing a subject's pattern."""
+    """Validate uploaded question pattern spreadsheet rows for creating or replacing a course's pattern."""
     header_map, missing_cols = map_spreadsheet_headers(
         rows_data[0], _normalize_question_header, QUESTION_REQUIRED_COLS
     )
     if missing_cols:
         return None, None, False, missing_cols
 
-    existing_subjects = {s.subject_code.upper(): s for s in Subject.objects.all()}
-    subjects_with_marks = {
-        sub_code.upper()
-        for sub_code in StudentMark.objects.values_list('question__subject__subject_code', flat=True).distinct()
+    existing_courses = {c.course_code.upper(): c for c in Course.objects.all()}
+    courses_with_marks = {
+        course_code.upper()
+        for course_code in StudentMark.objects.values_list('question__course__course_code', flat=True).distinct()
     }
 
     preview_rows = []
@@ -45,23 +45,23 @@ def validate_question_spreadsheet(rows_data):
             continue
 
         vals = extract_row_values(row, header_map, QUESTION_REQUIRED_COLS)
-        raw_subject_code = vals['subject_code']
+        raw_course_code = vals['course_code']
         raw_question = vals['question']
         raw_max_marks = vals['max_marks']
         raw_category = vals['category']
 
         row_errors = []
-        subject_obj = None
+        course_obj = None
 
-        if not raw_subject_code:
-            row_errors.append("Subject Code is mandatory.")
+        if not raw_course_code:
+            row_errors.append("Course Code is mandatory.")
         else:
-            subject_obj = existing_subjects.get(raw_subject_code.upper())
-            if not subject_obj:
-                row_errors.append(f"Subject with code '{raw_subject_code}' does not exist in the database.")
-            elif subject_obj.subject_code.upper() in subjects_with_marks:
+            course_obj = existing_courses.get(raw_course_code.upper())
+            if not course_obj:
+                row_errors.append(f"Course with code '{raw_course_code}' does not exist in the database.")
+            elif course_obj.course_code.upper() in courses_with_marks:
                 row_errors.append(
-                    f"Cannot replace question pattern for '{subject_obj.subject_code}' because student marks have already been recorded."
+                    f"Cannot replace question pattern for '{course_obj.course_code}' because student marks have already been recorded."
                 )
 
         if not raw_question:
@@ -70,11 +70,11 @@ def validate_question_spreadsheet(rows_data):
             if len(raw_question) > 20:
                 row_errors.append(f"Question '{raw_question}' exceeds maximum length of 20 characters.")
 
-            if raw_subject_code:
-                file_pair = (raw_subject_code.upper(), raw_question.upper())
+            if raw_course_code:
+                file_pair = (raw_course_code.upper(), raw_question.upper())
                 if file_pair in seen_in_file:
                     row_errors.append(
-                        f"Duplicate question '{raw_question}' for subject '{raw_subject_code}' within this uploaded file."
+                        f"Duplicate question '{raw_question}' for course '{raw_course_code}' within this uploaded file."
                     )
                 else:
                     seen_in_file.add(file_pair)
@@ -102,8 +102,8 @@ def validate_question_spreadsheet(rows_data):
 
         preview_rows.append({
             'row_num': row_idx,
-            'subject_code': subject_obj.subject_code if subject_obj else raw_subject_code.upper(),
-            'subject_name': subject_obj.subject_name if subject_obj else None,
+            'course_code': course_obj.course_code if course_obj else raw_course_code.upper(),
+            'course_name': course_obj.course_name if course_obj else None,
             'question': raw_question,
             'max_marks': str(max_marks_val) if max_marks_val is not None else raw_max_marks,
             'category': cat_val if cat_val else raw_category,
@@ -116,41 +116,41 @@ def validate_question_spreadsheet(rows_data):
 
 
 def commit_question_import(records):
-    """Replace each uploaded subject's question pattern atomically with the validated Excel rows."""
+    """Replace each uploaded course's question pattern atomically with the validated Excel rows."""
     with transaction.atomic():
-        subjects_by_code = {s.subject_code.upper(): s for s in Subject.objects.all()}
-        target_subjects = []
-        seen_subject_ids = set()
+        courses_by_code = {c.course_code.upper(): c for c in Course.objects.all()}
+        target_courses = []
+        seen_course_ids = set()
 
         for r in records:
-            sub = subjects_by_code[r['subject_code'].upper()]
-            if sub.id not in seen_subject_ids:
-                if StudentMark.objects.filter(question__subject=sub).exists():
+            course = courses_by_code[r['course_code'].upper()]
+            if course.id not in seen_course_ids:
+                if StudentMark.objects.filter(question__course=course).exists():
                     raise ValueError(
-                        f"Cannot replace question pattern for '{sub.subject_code}' because student marks have already been recorded."
+                        f"Cannot replace question pattern for '{course.course_code}' because student marks have already been recorded."
                     )
-                seen_subject_ids.add(sub.id)
-                target_subjects.append(sub)
+                seen_course_ids.add(course.id)
+                target_courses.append(course)
 
-        if target_subjects:
-            Question.objects.filter(subject__in=target_subjects).delete()
+        if target_courses:
+            Question.objects.filter(course__in=target_courses).delete()
 
-        subject_order_map = {}
+        course_order_map = {}
         questions_to_create = []
 
         for r in records:
-            sub = subjects_by_code[r['subject_code'].upper()]
-            subject_order_map[sub.id] = subject_order_map.get(sub.id, 0) + 1
+            course = courses_by_code[r['course_code'].upper()]
+            course_order_map[course.id] = course_order_map.get(course.id, 0) + 1
             questions_to_create.append(
                 Question(
-                    subject=sub,
+                    course=course,
                     question_number=r['question'],
                     category=r['category'],
                     maximum_marks=Decimal(r['max_marks']),
-                    display_order=subject_order_map[sub.id],
+                    display_order=course_order_map[course.id],
                     is_compulsory=True,
                 )
             )
 
         Question.objects.bulk_create(questions_to_create)
-    return len(questions_to_create), len(target_subjects)
+    return len(questions_to_create), len(target_courses)

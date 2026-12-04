@@ -26,8 +26,8 @@
                     <span class="font-bold text-slate-900">{{ assignment.student.student_name }} (<span class="font-mono text-brand-700">{{ assignment.student.register_number }}</span>)</span>
                 </div>
                 <div class="flex justify-between items-center">
-                    <span class="text-slate-400 font-bold uppercase tracking-wider text-[10px]">Subject</span>
-                    <span class="font-semibold text-slate-900 font-mono">{{ assignment.subject.subject_code }} - {{ assignment.subject.subject_name }}</span>
+                    <span class="text-slate-400 font-bold uppercase tracking-wider text-[10px]">Course</span>
+                    <span class="font-semibold text-slate-900 font-mono">{{ assignment.course.course_code }} - {{ assignment.course.course_name }}</span>
                 </div>
                 <div class="flex justify-between items-center">
                     <span class="text-slate-400 font-bold uppercase tracking-wider text-[10px]">Assigned Examiner</span>
@@ -36,7 +36,7 @@
                 {% if assignment.summary %}
                 <div class="flex justify-between items-center border-t border-stone-200/80 pt-2 font-mono">
                     <span class="text-slate-400 font-bold uppercase tracking-wider text-[10px]">Submitted Grand Total</span>
-                    <span class="font-bold text-emerald-700 text-sm">{{ assignment.summary.grand_total }} / {{ assignment.subject.maximum_total_marks }}</span>
+                    <span class="font-bold text-emerald-700 text-sm">{{ assignment.summary.grand_total }} / {{ assignment.course.maximum_total_marks }}</span>
                 </div>
                 {% endif %}
             </div>

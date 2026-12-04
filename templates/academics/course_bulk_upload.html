@@ -1,24 +1,24 @@
 {% extends 'base.html' %}
 
-{% block title %}Bulk Upload Subjects - DEVS{% endblock %}
-{% block page_title %}Subject Curriculum Bulk Ingestion{% endblock %}
+{% block title %}Bulk Upload Courses - DEVS{% endblock %}
+{% block page_title %}Course Management Bulk Ingestion{% endblock %}
 
 {% block content %}
 <div class="max-w-5xl mx-auto space-y-7 py-4">
 
     <!-- TOP BREADCRUMB / ACTION HEADER -->
     <div class="flex items-center justify-between">
-        <a href="{% url 'academics:subject_list' %}" class="inline-flex items-center text-xs font-semibold text-slate-500 hover:text-slate-800 transition">
+        <a href="{% url 'academics:course_list' %}" class="inline-flex items-center text-xs font-semibold text-slate-500 hover:text-slate-800 transition">
             <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
-            Back to Subjects Hub
+            Back to Courses Hub
         </a>
         <div class="flex items-center gap-2">
-            <a href="{% url 'academics:subject_download_template' %}" class="btn-pill-orange text-xs font-bold py-1.5 px-4 flex items-center gap-1.5">
+            <a href="{% url 'academics:course_download_template' %}" class="btn-pill-orange text-xs font-bold py-1.5 px-4 flex items-center gap-1.5">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
                 <span>Download Excel Template (.XLSX)</span>
             </a>
-            <a href="{% url 'academics:subject_create' %}" class="btn-pill-secondary text-xs py-1.5 px-3.5">
-                + Add Single Subject &rarr;
+            <a href="{% url 'academics:course_create' %}" class="btn-pill-secondary text-xs py-1.5 px-3.5">
+                + Add Single Course &rarr;
             </a>
         </div>
     </div>
@@ -28,11 +28,11 @@
         <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
             <div>
                 <span class="inline-block px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-brand-500/20 text-brand-300 border border-brand-400/30 mb-2">
-                    Curriculum Management &bull; 2-Stage Verification
+                    Course Management &bull; 2-Stage Verification
                 </span>
-                <h2 class="text-xl sm:text-2xl font-black tracking-tight text-white">Batch Upload Examination Subjects</h2>
+                <h2 class="text-xl sm:text-2xl font-black tracking-tight text-white">Batch Upload Examination Courses</h2>
                 <p class="text-xs sm:text-sm text-slate-300 mt-1 max-w-2xl leading-relaxed">
-                    Upload curriculum subjects in bulk using standard Microsoft Excel (.xlsx) spreadsheets. All parameters including <strong>Packet Number</strong> and <strong>Maximum Total Marks</strong> are pre-validated before any records are committed to the database.
+                    Upload curriculum courses in bulk using standard Microsoft Excel (.xlsx) spreadsheets. All parameters including <strong>Packet Number</strong>, <strong>Number of Answer Scripts</strong>, and <strong>Maximum Total Marks</strong> are pre-validated before any records are committed to the database.
                 </p>
             </div>
             <div class="p-3.5 bg-white/10 rounded-2xl border border-white/10 backdrop-blur-sm text-xs space-y-1 text-slate-200">
@@ -64,15 +64,15 @@
                 </thead>
                 <tbody class="divide-y divide-stone-100 font-mono text-[11px]">
                     <tr class="hover:bg-warm-50/40">
-                        <td class="py-2.5 px-4 font-bold text-brand-700">Subject Code</td>
+                        <td class="py-2.5 px-4 font-bold text-brand-700">Course Code</td>
                         <td class="py-2.5 px-4"><span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 font-bold border border-rose-200">Yes (Mandatory)</span></td>
-                        <td class="py-2.5 px-4 text-slate-500">subject_code, code, sub_code</td>
+                        <td class="py-2.5 px-4 text-slate-500">course_code, code</td>
                         <td class="py-2.5 px-4 text-slate-800 font-sans">Unique uppercase code (e.g. <code class="font-mono text-brand-600">CS301</code>)</td>
                     </tr>
                     <tr class="hover:bg-warm-50/40">
-                        <td class="py-2.5 px-4 font-bold text-brand-700">Subject Name</td>
+                        <td class="py-2.5 px-4 font-bold text-brand-700">Course Name</td>
                         <td class="py-2.5 px-4"><span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 font-bold border border-rose-200">Yes (Mandatory)</span></td>
-                        <td class="py-2.5 px-4 text-slate-500">subject_name, name, title</td>
+                        <td class="py-2.5 px-4 text-slate-500">course_name, name, title</td>
                         <td class="py-2.5 px-4 text-slate-800 font-sans">Full course name (e.g. Database Management Systems)</td>
                     </tr>
                     <tr class="hover:bg-warm-50/40">
@@ -98,6 +98,12 @@
                         <td class="py-2.5 px-4"><span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 font-bold border border-rose-200">Yes (Mandatory)</span></td>
                         <td class="py-2.5 px-4 text-slate-500">packet_number, packet_no, packet</td>
                         <td class="py-2.5 px-4 text-slate-800 font-sans">Examination script packet ID: positive integer (e.g. <code class="font-mono text-brand-600">101</code>)</td>
+                    </tr>
+                    <tr class="hover:bg-warm-50/40">
+                        <td class="py-2.5 px-4 font-bold text-brand-700">Number of Answer Scripts</td>
+                        <td class="py-2.5 px-4"><span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 font-bold border border-rose-200">Yes (Mandatory)</span></td>
+                        <td class="py-2.5 px-4 text-slate-500">number_of_answer_scripts, answer_scripts</td>
+                        <td class="py-2.5 px-4 text-slate-800 font-sans">Total expected answer scripts: positive integer &ge; 1 (e.g. <code class="font-mono text-brand-600">60</code>)</td>
                     </tr>
                 </tbody>
             </table>
@@ -130,8 +136,8 @@
                         📚
                     </div>
                     <div>
-                        <label for="subject_file_input" class="block text-sm font-bold text-slate-900 cursor-pointer">Choose Excel (.xlsx) Spreadsheet</label>
-                        <p class="text-xs text-slate-500">All columns (including Packet Number & Max Marks) are mandatory. File size max 10MB.</p>
+                        <label for="course_file_input" class="block text-sm font-bold text-slate-900 cursor-pointer">Choose Excel (.xlsx) Spreadsheet</label>
+                        <p class="text-xs text-slate-500">All columns (including Packet Number, Answer Scripts Count & Max Marks) are mandatory. File size max 10MB.</p>
                     </div>
                 </div>
                 {{ form.file }}
@@ -141,13 +147,13 @@
             </div>
 
             <div class="pt-4 border-t border-stone-100 flex items-center justify-between">
-                <a href="{% url 'academics:subject_download_template' %}" class="inline-flex items-center text-xs font-bold text-brand-700 hover:text-brand-900 underline gap-1">
+                <a href="{% url 'academics:course_download_template' %}" class="inline-flex items-center text-xs font-bold text-brand-700 hover:text-brand-900 underline gap-1">
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
                     Need the formatted template? Download here
                 </a>
                 <button type="submit" class="btn-pill-primary text-xs font-bold py-2.5 px-6 shadow-glow-brand flex items-center gap-2">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
-                    <span>Inspect & Preview Subjects</span>
+                    <span>Inspect & Preview Courses</span>
                 </button>
             </div>
         </form>
@@ -182,17 +188,17 @@
                         ✓
                     </div>
                     <div>
-                        <h4 class="text-sm font-bold text-emerald-950">Pre-Validation Succeeded: All Subject Records Are Valid</h4>
+                        <h4 class="text-sm font-bold text-emerald-950">Pre-Validation Succeeded: All Course Records Are Valid</h4>
                         <p class="text-xs text-emerald-800 mt-0.5">
-                            Every row meets curriculum and packet validation rules. Click below to confirm and commit these <strong>{{ summary.valid_count }}</strong> subjects into the permanent database.
+                            Every row meets curriculum, script count, and packet validation rules. Click below to confirm and commit these <strong>{{ summary.valid_count }}</strong> courses into the permanent database.
                         </p>
                     </div>
                 </div>
-                <form method="POST" action="{% url 'academics:subject_bulk_confirm' %}" class="flex-shrink-0">
+                <form method="POST" action="{% url 'academics:course_bulk_confirm' %}" class="flex-shrink-0">
                     {% csrf_token %}
                     <button type="submit" class="btn-pill-primary text-xs font-bold py-3 px-6 shadow-glow-brand bg-emerald-600 hover:bg-emerald-700 flex items-center gap-2">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-                        <span>Confirm & Import {{ summary.valid_count }} Subjects</span>
+                        <span>Confirm & Import {{ summary.valid_count }} Courses</span>
                     </button>
                 </form>
             </div>
@@ -211,7 +217,7 @@
                         </p>
                     </div>
                 </div>
-                <a href="{% url 'academics:subject_bulk_upload' %}" class="btn-pill-secondary text-xs py-2.5 px-4 font-bold flex-shrink-0">
+                <a href="{% url 'academics:course_bulk_upload' %}" class="btn-pill-secondary text-xs py-2.5 px-4 font-bold flex-shrink-0">
                     Upload Corrected File
                 </a>
             </div>
@@ -223,7 +229,7 @@
             <div class="px-6 py-4 bg-stone-50 border-b border-stone-200 flex items-center justify-between">
                 <h4 class="font-bold text-slate-800 text-sm flex items-center gap-2">
                     <span class="w-2 h-2 rounded-full bg-brand-600"></span>
-                    <span>Spreadsheet Subjects Preview Table ({{ preview_rows|length }} Rows)</span>
+                    <span>Spreadsheet Courses Preview Table ({{ preview_rows|length }} Rows)</span>
                 </h4>
                 <span class="text-xs text-slate-500">Green = Valid &bull; Red = Invalid</span>
             </div>
@@ -233,12 +239,13 @@
                         <tr class="bg-stone-50/70 text-slate-600 uppercase font-bold tracking-wider border-b border-stone-200">
                             <th class="py-3 px-4 w-12 text-center">Row</th>
                             <th class="py-3 px-4 w-28">Status</th>
-                            <th class="py-3 px-4">Subject Code</th>
-                            <th class="py-3 px-4">Subject Name</th>
+                            <th class="py-3 px-4">Course Code</th>
+                            <th class="py-3 px-4">Course Name</th>
                             <th class="py-3 px-4">Department</th>
                             <th class="py-3 px-4 w-20 text-center">Sem</th>
                             <th class="py-3 px-4 w-24 text-center">Max Marks</th>
                             <th class="py-3 px-4 w-24 text-center">Packet No</th>
+                            <th class="py-3 px-4 w-24 text-center">Scripts</th>
                             <th class="py-3 px-4">Validation Notes / Issues</th>
                         </tr>
                     </thead>
@@ -257,11 +264,11 @@
                                 </span>
                                 {% endif %}
                             </td>
-                            <td class="py-3 px-4 font-mono font-bold {% if not item.subject_code %}text-rose-500 italic{% else %}text-brand-700{% endif %}">
-                                {{ item.subject_code|default:"[Missing]" }}
+                            <td class="py-3 px-4 font-mono font-bold {% if not item.course_code %}text-rose-500 italic{% else %}text-brand-700{% endif %}">
+                                {{ item.course_code|default:"[Missing]" }}
                             </td>
-                            <td class="py-3 px-4 font-semibold {% if not item.subject_name %}text-rose-500 italic{% else %}text-slate-900{% endif %}">
-                                {{ item.subject_name|default:"[Missing]" }}
+                            <td class="py-3 px-4 font-semibold {% if not item.course_name %}text-rose-500 italic{% else %}text-slate-900{% endif %}">
+                                {{ item.course_name|default:"[Missing]" }}
                             </td>
                             <td class="py-3 px-4 text-slate-600">
                                 {{ item.department|default:"[No Dept]" }}
@@ -274,6 +281,9 @@
                             </td>
                             <td class="py-3 px-4 font-mono font-bold text-center {% if not item.packet_number %}text-rose-600{% else %}text-brand-700 bg-brand-50/60 rounded-xl{% endif %}">
                                 {{ item.packet_number|default:"-" }}
+                            </td>
+                            <td class="py-3 px-4 font-mono font-bold text-center {% if not item.number_of_answer_scripts %}text-rose-600{% else %}text-slate-800{% endif %}">
+                                {{ item.number_of_answer_scripts|default:"-" }}
                             </td>
                             <td class="py-3 px-4">
                                 {% if item.errors %}
@@ -296,8 +306,8 @@
             
             {% if can_confirm %}
             <div class="px-6 py-4 bg-stone-50/70 border-t border-stone-200 flex items-center justify-between">
-                <span class="text-xs text-slate-500">All {{ summary.valid_count }} subject records are verified.</span>
-                <form method="POST" action="{% url 'academics:subject_bulk_confirm' %}">
+                <span class="text-xs text-slate-500">All {{ summary.valid_count }} course records are verified.</span>
+                <form method="POST" action="{% url 'academics:course_bulk_confirm' %}">
                     {% csrf_token %}
                     <button type="submit" class="btn-pill-primary text-xs font-bold py-2 px-5 bg-emerald-600 hover:bg-emerald-700 shadow-glow-brand flex items-center gap-2">
                         <span>Confirm & Import to Database</span>

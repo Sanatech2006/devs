@@ -1,6 +1,6 @@
 from django import forms
 from django.contrib.auth import get_user_model
-from academics.models import Examination, Student, Subject
+from academics.models import Course, Examination, Student
 from core.forms import CHECKBOX_CLASS, INPUT_CLASS, SELECT_CLASS, BaseSpreadsheetUploadForm
 from .models import Question, ScriptAssignment
 
@@ -115,11 +115,11 @@ class ScriptAssignmentForm(forms.Form):
             'id': 'id_examination',
         })
     )
-    subject = forms.ModelChoiceField(
-        queryset=Subject.objects.all(),
+    course = forms.ModelChoiceField(
+        queryset=Course.objects.all(),
         widget=forms.Select(attrs={
             'class': SELECT_CLASS,
-            'id': 'id_subject',
+            'id': 'id_course',
         })
     )
     examiner = forms.ModelChoiceField(
@@ -203,11 +203,11 @@ class BulkScriptUploadForm(forms.Form):
             'id': 'id_bulk_examination',
         })
     )
-    subject = forms.ModelChoiceField(
-        queryset=Subject.objects.all(),
+    course = forms.ModelChoiceField(
+        queryset=Course.objects.all(),
         widget=forms.Select(attrs={
             'class': SELECT_CLASS,
-            'id': 'id_bulk_subject',
+            'id': 'id_bulk_course',
         })
     )
     examiner = forms.ModelChoiceField(

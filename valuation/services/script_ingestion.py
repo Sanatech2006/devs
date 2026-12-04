@@ -120,7 +120,7 @@ def match_student_from_filename(filename, students_by_reg, sorted_regs):
     return None
 
 
-def process_bulk_script_uploads(exam, subject, examiner, uploaded_by, files_to_process):
+def process_bulk_script_uploads(exam, course, examiner, uploaded_by, files_to_process):
     """Link uploaded PDF answer scripts to matching student assignments and rasterize pages."""
     students_by_reg = {
         s.register_number.strip().upper(): s for s in Student.objects.all()
@@ -129,7 +129,7 @@ def process_bulk_script_uploads(exam, subject, examiner, uploaded_by, files_to_p
 
     existing_assignments = {
         a.student.register_number.strip().upper(): a
-        for a in ScriptAssignment.objects.filter(examination=exam, subject=subject).select_related('student')
+        for a in ScriptAssignment.objects.filter(examination=exam, course=course).select_related('student')
     }
 
     matched_success = []
@@ -166,7 +166,7 @@ def process_bulk_script_uploads(exam, subject, examiner, uploaded_by, files_to_p
         elif examiner:
             new_assignment = ScriptAssignment.objects.create(
                 examination=exam,
-                subject=subject,
+                course=course,
                 student=matched_student,
                 examiner=examiner,
                 assigned_by=uploaded_by,

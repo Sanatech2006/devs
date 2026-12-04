@@ -9,9 +9,9 @@ urlpatterns = [
     path('questions/template/', views.question_download_template, name='question_download_template'),
     path('questions/upload/', views.question_bulk_upload, name='question_bulk_upload'),
     path('questions/bulk-confirm/', views.question_bulk_confirm, name='question_bulk_confirm'),
-    path('questions/subject/<int:subject_id>/', views.question_subject_manage, name='question_subject_manage'),
-    path('questions/subject/<int:subject_id>/add/', views.question_add, name='question_add'),
-    path('questions/subject/<int:subject_id>/batch/', views.question_batch_generate, name='question_batch_generate'),
+    path('questions/course/<int:course_id>/', views.question_course_manage, name='question_course_manage'),
+    path('questions/course/<int:course_id>/add/', views.question_add, name='question_add'),
+    path('questions/course/<int:course_id>/batch/', views.question_batch_generate, name='question_batch_generate'),
     path('questions/<int:pk>/edit/', views.question_edit, name='question_edit'),
     path('questions/<int:pk>/delete/', views.question_delete, name='question_delete'),
 

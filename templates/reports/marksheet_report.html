@@ -28,11 +28,11 @@
                 {% endfor %}
             </select>
 
-            <!-- Subject Dropdown -->
-            <select name="subject" class="px-4 py-2.5 rounded-full border border-stone-200 text-xs sm:text-sm font-semibold text-slate-800 bg-stone-50/50 hover:bg-white focus:border-brand-600 focus:ring-4 focus:ring-brand-500/10 outline-none transition cursor-pointer shadow-xs">
-                <option value="">All Subjects</option>
-                {% for s in subjects %}
-                <option value="{{ s.id }}" {% if selected_subject == s.id|stringformat:"s" %}selected{% endif %}>{{ s.subject_code }}</option>
+            <!-- Course Dropdown -->
+            <select name="course" class="px-4 py-2.5 rounded-full border border-stone-200 text-xs sm:text-sm font-semibold text-slate-800 bg-stone-50/50 hover:bg-white focus:border-brand-600 focus:ring-4 focus:ring-brand-500/10 outline-none transition cursor-pointer shadow-xs">
+                <option value="">All Courses</option>
+                {% for c in courses %}
+                <option value="{{ c.id }}" {% if selected_course == c.id|stringformat:"s" %}selected{% endif %}>{{ c.course_code }}</option>
                 {% endfor %}
             </select>
 
@@ -58,7 +58,7 @@
                 Filter
             </button>
 
-            {% if query or selected_exam or selected_subject or selected_examiner or selected_status %}
+            {% if query or selected_exam or selected_course or selected_examiner or selected_status %}
             <a href="{% url 'reports:marksheet_report' %}" class="btn-pill-secondary text-xs py-2 px-4">
                 Reset
             </a>
@@ -66,7 +66,7 @@
 
             <!-- Export to CSV Pill -->
             <div class="ml-auto w-full sm:w-auto mt-2 sm:mt-0 flex justify-end">
-                <a href="{% url 'reports:marksheet_export_csv' %}?{% if query %}q={{ query|urlencode }}&{% endif %}{% if selected_exam %}exam={{ selected_exam }}&{% endif %}{% if selected_subject %}subject={{ selected_subject }}&{% endif %}{% if selected_examiner %}examiner={{ selected_examiner }}&{% endif %}{% if selected_status %}status={{ selected_status }}{% endif %}" class="btn-pill-orange text-xs font-bold py-2.5 px-5 flex items-center gap-2">
+                <a href="{% url 'reports:marksheet_export_csv' %}?{% if query %}q={{ query|urlencode }}&{% endif %}{% if selected_exam %}exam={{ selected_exam }}&{% endif %}{% if selected_course %}course={{ selected_course }}&{% endif %}{% if selected_examiner %}examiner={{ selected_examiner }}&{% endif %}{% if selected_status %}status={{ selected_status }}{% endif %}" class="btn-pill-orange text-xs font-bold py-2.5 px-5 flex items-center gap-2">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
                     <span>Export to CSV</span>
                 </a>
@@ -106,7 +106,7 @@
                     <tr class="bg-stone-50/70 text-slate-600 border-b border-stone-200 text-xs font-bold uppercase tracking-wider">
                         <th class="py-4 px-5">Register No</th>
                         <th class="py-4 px-5">Student Name</th>
-                        <th class="py-4 px-5">Subject</th>
+                        <th class="py-4 px-5">Course</th>
                         <th class="py-4 px-5">Examiner</th>
                         <th class="py-4 px-4 text-center">LOT</th>
                         <th class="py-4 px-4 text-center">MOT</th>
@@ -128,8 +128,8 @@
                             {{ a.student.student_name }}
                         </td>
                         <td class="py-3.5 px-5">
-                            <span class="font-bold text-slate-800 block">{{ a.subject.subject_code }}</span>
-                            <span class="text-[11px] text-slate-400 block truncate max-w-[140px]">{{ a.subject.subject_name }}</span>
+                            <span class="font-bold text-slate-800 block">{{ a.course.course_code }}</span>
+                            <span class="text-[11px] text-slate-400 block truncate max-w-[140px]">{{ a.course.course_name }}</span>
                         </td>
                         <td class="py-3.5 px-5 text-slate-700 font-medium">
                             {{ a.examiner.staff_profile.staff_name|default:a.examiner.username }}
@@ -158,7 +158,7 @@
                         <td class="py-3.5 px-5 text-center font-mono font-black text-sm text-slate-900">
                             {% if a.summary %}
                             <span class="text-emerald-700 text-base">{{ a.summary.grand_total }}</span> 
-                            <span class="text-[10px] text-slate-400 font-normal">/ {{ a.subject.maximum_total_marks }}</span>
+                            <span class="text-[10px] text-slate-400 font-normal">/ {{ a.course.maximum_total_marks }}</span>
                             {% else %}
                             <span class="text-slate-400 font-normal">&mdash;</span>
                             {% endif %}

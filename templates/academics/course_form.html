@@ -9,8 +9,8 @@
         
         <div class="px-7 py-5 bg-stone-50/80 border-b border-stone-100 flex justify-between items-center">
             <h3 class="font-black text-slate-900 text-base leading-tight">{{ title }}</h3>
-            <a href="{% url 'academics:subject_list' %}" class="btn-pill-secondary text-xs py-1.5 px-3.5">
-                &larr; Back to Subjects
+            <a href="{% url 'academics:course_list' %}" class="btn-pill-secondary text-xs py-1.5 px-3.5">
+                &larr; Back to Courses
             </a>
         </div>
 
@@ -23,28 +23,36 @@
             </div>
             {% endif %}
 
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Subject Code *</label>
-                    {{ form.subject_code }}
-                    {% if form.subject_code.errors %}<p class="text-xs text-rose-600 mt-1 font-semibold">{{ form.subject_code.errors.0 }}</p>{% endif %}
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Course Code *</label>
+                    {{ form.course_code }}
+                    {% if form.course_code.errors %}<p class="text-xs text-rose-600 mt-1 font-semibold">{{ form.course_code.errors.0 }}</p>{% endif %}
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Packet Number *</label>
                     {{ form.packet_number }}
                     {% if form.packet_number.errors %}<p class="text-xs text-rose-600 mt-1 font-semibold">{{ form.packet_number.errors.0 }}</p>{% endif %}
                 </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                     <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Maximum Total Marks *</label>
                     {{ form.maximum_total_marks }}
                     {% if form.maximum_total_marks.errors %}<p class="text-xs text-rose-600 mt-1 font-semibold">{{ form.maximum_total_marks.errors.0 }}</p>{% endif %}
                 </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Number of Answer Scripts *</label>
+                    {{ form.number_of_answer_scripts }}
+                    {% if form.number_of_answer_scripts.errors %}<p class="text-xs text-rose-600 mt-1 font-semibold">{{ form.number_of_answer_scripts.errors.0 }}</p>{% endif %}
+                </div>
             </div>
 
             <div>
-                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Subject Title / Course Name *</label>
-                {{ form.subject_name }}
-                {% if form.subject_name.errors %}<p class="text-xs text-rose-600 mt-1 font-semibold">{{ form.subject_name.errors.0 }}</p>{% endif %}
+                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Course Name *</label>
+                {{ form.course_name }}
+                {% if form.course_name.errors %}<p class="text-xs text-rose-600 mt-1 font-semibold">{{ form.course_name.errors.0 }}</p>{% endif %}
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -61,11 +69,11 @@
             </div>
 
             <div class="pt-5 border-t border-stone-100 flex justify-end space-x-3">
-                <a href="{% url 'academics:subject_list' %}" class="btn-pill-secondary text-xs font-semibold py-2.5 px-4">
+                <a href="{% url 'academics:course_list' %}" class="btn-pill-secondary text-xs font-semibold py-2.5 px-4">
                     Cancel
                 </a>
                 <button type="submit" class="btn-pill-primary text-xs font-bold py-2.5 px-6 shadow-glow-brand">
-                    Save Subject
+                    Save Course
                 </button>
             </div>
         </form>

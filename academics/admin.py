@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Examination, Student, Subject
+from .models import Course, Examination, Student
 
 
 @admin.register(Student)
@@ -16,10 +16,13 @@ class ExaminationAdmin(admin.ModelAdmin):
     list_filter = ['status', 'academic_year', 'examination_type']
 
 
-@admin.register(Subject)
-class SubjectAdmin(admin.ModelAdmin):
-    list_display = ['subject_code', 'subject_name', 'department', 'semester', 'maximum_total_marks']
-    search_fields = ['subject_code', 'subject_name', 'department']
+@admin.register(Course)
+class CourseAdmin(admin.ModelAdmin):
+    list_display = [
+        'course_code', 'course_name', 'department', 'semester',
+        'maximum_total_marks', 'packet_number', 'number_of_answer_scripts',
+    ]
+    search_fields = ['course_code', 'course_name', 'department']
     list_filter = ['department', 'semester']
 
     def save_model(self, request, obj, form, change):

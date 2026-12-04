@@ -48,9 +48,9 @@ class Examination(models.Model):
         return f"{self.examination_name} ({self.academic_year})"
 
 
-class Subject(models.Model):
-    subject_code = models.CharField(max_length=50, unique=True, help_text="e.g. CS301, EC204")
-    subject_name = models.CharField(max_length=200)
+class Course(models.Model):
+    course_code = models.CharField(max_length=50, unique=True, help_text="e.g. CS301, EC204")
+    course_name = models.CharField(max_length=200)
     department = models.CharField(max_length=100)
     semester = models.PositiveSmallIntegerField(default=1)
     maximum_total_marks = models.DecimalField(max_digits=5, decimal_places=2, default=100.00)
@@ -59,14 +59,29 @@ class Subject(models.Model):
         validators=[MinValueValidator(1)],
         help_text="Mandatory examination script packet number (e.g. 101, 102)"
     )
+    number_of_answer_scripts = models.PositiveIntegerField(
+        default=1,
+        validators=[MinValueValidator(1)],
+        help_text="Total number of answer scripts for this course (must be a positive integer >= 1)"
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'subject'
-        ordering = ['subject_code']
-        verbose_name = 'Subject'
-        verbose_name_plural = 'Subjects'
+        db_table = 'course_management'
+        ordering = ['course_code']
+        verbose_name = 'Course Management'
+        verbose_name_plural = 'Course Management'
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(packet_number__gte=1),
+                name='course_packet_number_positive',
+            ),
+            models.CheckConstraint(
+                condition=models.Q(number_of_answer_scripts__gte=1),
+                name='course_number_of_answer_scripts_positive',
+            ),
+        ]
 
     def __str__(self):
-        return f"{self.subject_code} - {self.subject_name} (Packet {self.packet_number}, Sem {self.semester})"
+        return f"{self.course_code} - {self.course_name} (Packet {self.packet_number}, Sem {self.semester})"

@@ -9,8 +9,8 @@ from valuation.models import EvaluationAuditLog, EvaluationSummary, Question, Sc
 from valuation.services.script_ingestion import extract_pdf_pages_to_images
 
 
-class MarksExceedSubjectMaxError(ValueError):
-    """Raised when calculated Grand Total exceeds Subject.maximum_total_marks."""
+class MarksExceedCourseMaxError(ValueError):
+    """Raised when calculated Grand Total exceeds Course.maximum_total_marks."""
 
 
 def get_available_script_pages(assignment):
@@ -98,16 +98,16 @@ def _calculate_category_totals(questions, entered_marks, existing_marks, action)
 def save_marks_evaluation(assignment, user, questions, entered_marks, existing_marks, action):
     """
     Persist draft or finalized evaluation marks atomically.
-    Validates subject maximum total BEFORE committing any DB writes on final submission.
+    Validates course maximum total BEFORE committing any DB writes on final submission.
     """
     lot_total, mot_total, hot_total, grand_total = _calculate_category_totals(
         questions, entered_marks, existing_marks, action
     )
 
-    if action == 'submit_final' and grand_total > assignment.subject.maximum_total_marks:
-        raise MarksExceedSubjectMaxError(
-            f"Calculated Grand Total ({grand_total}) exceeds the subject's maximum configured marks "
-            f"({assignment.subject.maximum_total_marks}). Please adjust entered marks before submitting."
+    if action == 'submit_final' and grand_total > assignment.course.maximum_total_marks:
+        raise MarksExceedCourseMaxError(
+            f"Calculated Grand Total ({grand_total}) exceeds the course's maximum configured marks "
+            f"({assignment.course.maximum_total_marks}). Please adjust entered marks before submitting."
         )
 
     now = timezone.now()

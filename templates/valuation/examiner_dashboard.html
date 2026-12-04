@@ -100,7 +100,7 @@
                 <input type="text" 
                        name="q" 
                        value="{{ query }}" 
-                       placeholder="Search by student reg no, name, subject..." 
+                       placeholder="Search by student reg no, name, course..." 
                        class="w-full pl-10 pr-4 py-2.5 rounded-full border border-stone-200 bg-stone-50/50 hover:bg-white text-sm font-medium focus:border-brand-600 focus:ring-4 focus:ring-brand-500/10 outline-none transition shadow-xs">
                 <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
             </div>
@@ -131,8 +131,8 @@
                     <tr class="bg-stone-50/70 text-slate-600 border-b border-stone-200 text-xs font-bold uppercase tracking-wider">
                         <th class="py-4 px-5">Register Number</th>
                         <th class="py-4 px-5">Student Name</th>
-                        <th class="py-4 px-5">Subject Code</th>
-                        <th class="py-4 px-5">Subject Name</th>
+                        <th class="py-4 px-5">Course Code</th>
+                        <th class="py-4 px-5">Course Name</th>
                         <th class="py-4 px-5">Examination</th>
                         <th class="py-4 px-5">Evaluation Status</th>
                         <th class="py-4 px-5">Grand Total</th>
@@ -157,10 +157,10 @@
                             {{ a.student.student_name }}
                         </td>
                         <td class="py-4 px-5 font-mono font-bold text-slate-800 text-xs">
-                            {{ a.subject.subject_code }}
+                            {{ a.course.course_code }}
                         </td>
                         <td class="py-4 px-5 text-slate-700 font-medium">
-                            {{ a.subject.subject_name }}
+                            {{ a.course.course_name }}
                         </td>
                         <td class="py-4 px-5 text-slate-500 text-xs">
                             {{ a.examination.examination_name }}
@@ -186,7 +186,7 @@
                         <td class="py-4 px-5 font-mono font-bold text-slate-800 text-sm">
                             {% if a.summary %}
                             <span class="text-emerald-700 text-base font-black">{{ a.summary.grand_total }}</span> 
-                            <span class="text-[11px] text-slate-400 font-normal">/ {{ a.subject.maximum_total_marks }}</span>
+                            <span class="text-[11px] text-slate-400 font-normal">/ {{ a.course.maximum_total_marks }}</span>
                             {% else %}
                             <span class="text-slate-400 font-normal">&mdash;</span>
                             {% endif %}
