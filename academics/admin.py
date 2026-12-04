@@ -19,11 +19,11 @@ class ExaminationAdmin(admin.ModelAdmin):
 @admin.register(Course)
 class CourseAdmin(admin.ModelAdmin):
     list_display = [
-        'course_code', 'course_name', 'department', 'semester',
-        'maximum_total_marks', 'packet_number', 'number_of_answer_scripts',
+        'packet_number', 'course_code', 'course_name', 'year', 'semester',
+        'number_of_answer_scripts', 'department', 'maximum_total_marks',
     ]
     search_fields = ['course_code', 'course_name', 'department']
-    list_filter = ['department', 'semester']
+    list_filter = ['year', 'semester', 'department']
 
     def save_model(self, request, obj, form, change):
         super().save_model(request, obj, form, change)

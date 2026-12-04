@@ -41,9 +41,11 @@ class ReportsViewsTests(TestCase):
             status=Examination.Status.ACTIVE,
         )
         self.course = Course.objects.create(
+            packet_number=501,
             course_code='CS501',
             course_name='Software Engineering',
             department='CSE',
+            year=3,
             semester=5,
             maximum_total_marks=Decimal('100.00'),
             number_of_answer_scripts=45,

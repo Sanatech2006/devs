@@ -1,10 +1,9 @@
 import logging
 import os
-import re
-import zipfile
 
 from django.conf import settings
-from django.core.files.base import ContentFile
+from django.db import transaction
+from django.db.models import Q
 
 from academics.models import Student
 from valuation.models import ScriptAssignment
@@ -12,9 +11,6 @@ from valuation.models import ScriptAssignment
 logger = logging.getLogger(__name__)
 
 MAX_PDF_SIZE_BYTES = 50 * 1024 * 1024
-MAX_ZIP_ENTRY_SIZE_BYTES = 50 * 1024 * 1024
-MAX_ZIP_TOTAL_SIZE_BYTES = 300 * 1024 * 1024
-MAX_ZIP_FILE_COUNT = 500
 
 
 def is_valid_pdf_bytes(data: bytes) -> bool:
@@ -24,7 +20,7 @@ def is_valid_pdf_bytes(data: bytes) -> bool:
 
 def is_valid_pdf_upload(uploaded_file) -> bool:
     """Validate an uploaded Django file has a .pdf extension, size limit, and PDF header."""
-    if not uploaded_file or not uploaded_file.name.lower().endswith('.pdf'):
+    if not uploaded_file or not os.path.basename(uploaded_file.name).lower().endswith('.pdf'):
         return False
     if uploaded_file.size > MAX_PDF_SIZE_BYTES:
         return False
@@ -63,141 +59,181 @@ def extract_pdf_pages_to_images(pdf_path, register_number):
         return 0
 
 
-def extract_pdfs_from_zip(zip_archive):
+def match_student_from_filename(filename, students_by_reg):
     """
-    Safely extract PDF entries from a ZIP archive with decompression size and file-count guards.
-    Raises ValueError on malformed or oversized archives.
+    Match a PDF filename strictly to a student Register Number (<register_number>.pdf).
+    Arbitrary prefixes, suffixes, or non-matching stems are rejected.
     """
-    extracted = []
-    total_uncompressed = 0
-    file_count = 0
-
-    try:
-        with zipfile.ZipFile(zip_archive, 'r') as zf:
-            for zip_info in zf.infolist():
-                if zip_info.is_dir():
-                    continue
-                filename = os.path.basename(zip_info.filename)
-                if not filename.lower().endswith('.pdf') or filename.startswith('.'):
-                    continue
-
-                file_count += 1
-                if file_count > MAX_ZIP_FILE_COUNT:
-                    raise ValueError(f"ZIP archive exceeds maximum limit of {MAX_ZIP_FILE_COUNT} PDF files.")
-                if zip_info.file_size > MAX_ZIP_ENTRY_SIZE_BYTES:
-                    raise ValueError(f"File '{filename}' inside ZIP exceeds 50MB uncompressed size limit.")
-                total_uncompressed += zip_info.file_size
-                if total_uncompressed > MAX_ZIP_TOTAL_SIZE_BYTES:
-                    raise ValueError("ZIP archive total uncompressed size exceeds 300MB limit.")
-
-                file_bytes = zf.read(zip_info.filename)
-                if not is_valid_pdf_bytes(file_bytes):
-                    continue
-                extracted.append((filename, ContentFile(file_bytes, name=filename)))
-    except zipfile.BadZipFile as exc:
-        raise ValueError("The uploaded archive is not a valid ZIP file.") from exc
-
-    return extracted
+    basename = os.path.basename(filename)
+    stem, ext = os.path.splitext(basename)
+    if ext.lower() != '.pdf' or not stem:
+        return None
+    if stem != stem.strip():
+        return None
+    return students_by_reg.get(stem.upper())
 
 
-def match_student_from_filename(filename, students_by_reg, sorted_regs):
-    """
-    Match a PDF filename to a student register number using exact stem match first,
-    then non-alphanumeric boundary matching (longest register number first).
-    """
-    stem = os.path.splitext(filename)[0].strip().upper()
-    if stem in students_by_reg:
-        return students_by_reg[stem]
-
-    tokens = [tok for tok in re.split(r'[^A-Z0-9]+', stem) if tok]
-    for tok in tokens:
-        if tok in students_by_reg:
-            return students_by_reg[tok]
-
-    for reg in sorted_regs:
-        if re.search(rf'(?<![A-Z0-9]){re.escape(reg)}(?![A-Z0-9])', stem):
-            return students_by_reg[reg]
-    return None
+def _cleanup_saved_files(file_paths):
+    """Best-effort removal of newly written files if a batch upload transaction rolls back."""
+    for path in file_paths:
+        try:
+            if path and os.path.exists(path):
+                os.remove(path)
+        except OSError as exc:
+            logger.warning("Failed removing rolled-back script file '%s': %s", path, exc)
 
 
 def process_bulk_script_uploads(exam, course, examiner, uploaded_by, files_to_process):
-    """Link uploaded PDF answer scripts to matching student assignments and rasterize pages."""
+    """
+    Strictly validate and atomically ingest a complete packet batch of answer script PDFs.
+    If any validation fails, zero database records and zero files are saved.
+    """
+    expected_count = course.number_of_answer_scripts
+    uploaded_count = len(files_to_process)
+
     students_by_reg = {
         s.register_number.strip().upper(): s for s in Student.objects.all()
     }
-    sorted_regs = sorted(students_by_reg.keys(), key=len, reverse=True)
-
     existing_assignments = {
         a.student.register_number.strip().upper(): a
-        for a in ScriptAssignment.objects.filter(examination=exam, course=course).select_related('student')
+        for a in ScriptAssignment.objects.filter(examination=exam, course=course).select_related('student', 'examiner')
     }
+    students_with_uploaded_pdf = set(
+        ScriptAssignment.objects.filter(course=course)
+        .exclude(Q(answer_script_pdf__isnull=True) | Q(answer_script_pdf=''))
+        .values_list('student_id', flat=True)
+    )
 
-    matched_success = []
-    unmatched_files = []
-    skipped_no_examiner = []
+    batch_errors = []
+    file_errors = []
+    seen_regs_in_batch = {}
+    validated_entries = []
 
-    for filename, file_obj in files_to_process:
-        matched_student = match_student_from_filename(filename, students_by_reg, sorted_regs)
+    if uploaded_count != expected_count:
+        batch_errors.append(
+            f"Exact file count mismatch: Packet #{course.packet_number} ({course.course_code}) requires "
+            f"exactly {expected_count} PDF file(s), but {uploaded_count} file(s) were uploaded."
+        )
+
+    for raw_name, file_obj in files_to_process:
+        basename = os.path.basename(raw_name)
+        reasons = []
+
+        if not basename.lower().endswith('.pdf'):
+            reasons.append("Only PDF (.pdf) files are allowed.")
+        elif file_obj.size > MAX_PDF_SIZE_BYTES:
+            reasons.append("File exceeds the maximum 50MB size limit.")
+        elif not is_valid_pdf_upload(file_obj):
+            reasons.append("Invalid or corrupted PDF file (missing PDF signature header).")
+
+        matched_student = match_student_from_filename(basename, students_by_reg)
         if not matched_student:
-            unmatched_files.append({
-                'filename': filename,
-                'reason': 'Could not match filename to any registered student register number.',
-            })
-            continue
-
-        reg_key = matched_student.register_number.strip().upper()
-
-        if reg_key in existing_assignments:
-            assignment = existing_assignments[reg_key]
-            if assignment.is_locked:
-                unmatched_files.append({
-                    'filename': filename,
-                    'reason': f"Script for {matched_student.register_number} is already submitted and locked.",
-                })
-                continue
-
-            assignment.answer_script_pdf.save(filename, file_obj, save=True)
-            extract_pdf_pages_to_images(assignment.answer_script_pdf.path, matched_student.register_number)
-            matched_success.append({
-                'student': matched_student,
-                'filename': filename,
-                'action': 'Updated existing assignment script',
-            })
-        elif examiner:
-            new_assignment = ScriptAssignment.objects.create(
-                examination=exam,
-                course=course,
-                student=matched_student,
-                examiner=examiner,
-                assigned_by=uploaded_by,
-                evaluation_status=ScriptAssignment.Status.PENDING,
+            stem = os.path.splitext(basename)[0]
+            reasons.append(
+                f"Filename '{basename}' must strictly match a registered student's Register Number "
+                f"(no student found for '{stem}')."
             )
-            new_assignment.answer_script_pdf.save(filename, file_obj, save=True)
-            extract_pdf_pages_to_images(new_assignment.answer_script_pdf.path, matched_student.register_number)
-            existing_assignments[reg_key] = new_assignment
-            examiner_name = (
-                examiner.staff_profile.staff_name
-                if hasattr(examiner, 'staff_profile')
-                else examiner.username
-            )
-            matched_success.append({
-                'student': matched_student,
-                'filename': filename,
-                'action': f"Created assignment for {examiner_name}",
+        else:
+            reg_key = matched_student.register_number.strip().upper()
+            if reg_key in seen_regs_in_batch:
+                reasons.append(
+                    f"Duplicate Register Number '{matched_student.register_number}' in the same upload batch "
+                    f"(already used by '{seen_regs_in_batch[reg_key]}')."
+                )
+            else:
+                seen_regs_in_batch[reg_key] = basename
+
+            existing = existing_assignments.get(reg_key)
+            if existing and existing.is_locked:
+                reasons.append(
+                    f"Answer script for '{matched_student.register_number}' in Packet #{course.packet_number} "
+                    "is already submitted and locked."
+                )
+            elif matched_student.id in students_with_uploaded_pdf:
+                reasons.append(
+                    f"Duplicate upload rejected: an answer script is already uploaded for student "
+                    f"'{matched_student.register_number}' in Packet #{course.packet_number}."
+                )
+            elif not existing and not examiner:
+                reasons.append(
+                    f"Student '{matched_student.register_number}' has no existing script assignment for "
+                    f"Packet #{course.packet_number}, and no examiner was selected."
+                )
+
+        if reasons:
+            file_errors.append({
+                'filename': basename,
+                'reason': ' '.join(reasons),
             })
         else:
-            skipped_no_examiner.append({
+            validated_entries.append({
+                'filename': basename,
+                'file_obj': file_obj,
                 'student': matched_student,
-                'filename': filename,
-                'reason': 'No existing assignment found and no faculty examiner was selected to assign.',
+                'existing': existing_assignments.get(matched_student.register_number.strip().upper()),
             })
 
+    if batch_errors or file_errors:
+        return {
+            'success': False,
+            'expected_count': expected_count,
+            'total_processed': uploaded_count,
+            'success_count': 0,
+            'batch_errors': batch_errors,
+            'file_errors': file_errors,
+            'matched_success': [],
+        }
+
+    saved_file_paths = []
+    matched_success = []
+
+    try:
+        with transaction.atomic():
+            for entry in validated_entries:
+                basename = entry['filename']
+                file_obj = entry['file_obj']
+                student = entry['student']
+                assignment = entry['existing']
+
+                if assignment is not None:
+                    action_label = 'Linked to existing script assignment'
+                else:
+                    assignment = ScriptAssignment.objects.create(
+                        examination=exam,
+                        course=course,
+                        student=student,
+                        examiner=examiner,
+                        assigned_by=uploaded_by,
+                        evaluation_status=ScriptAssignment.Status.PENDING,
+                    )
+                    examiner_name = (
+                        examiner.staff_profile.staff_name
+                        if hasattr(examiner, 'staff_profile')
+                        else examiner.username
+                    )
+                    action_label = f"Assigned to {examiner_name}"
+
+                if hasattr(file_obj, 'seek'):
+                    file_obj.seek(0)
+                assignment.answer_script_pdf.save(basename, file_obj, save=True)
+                saved_file_paths.append(assignment.answer_script_pdf.path)
+                extract_pdf_pages_to_images(assignment.answer_script_pdf.path, student.register_number)
+
+                matched_success.append({
+                    'student': student,
+                    'filename': basename,
+                    'action': action_label,
+                })
+    except Exception:
+        _cleanup_saved_files(saved_file_paths)
+        raise
+
     return {
-        'total_processed': len(files_to_process),
+        'success': True,
+        'expected_count': expected_count,
+        'total_processed': uploaded_count,
         'success_count': len(matched_success),
-        'unmatched_count': len(unmatched_files),
-        'skipped_count': len(skipped_no_examiner),
+        'batch_errors': [],
+        'file_errors': [],
         'matched_success': matched_success,
-        'unmatched_files': unmatched_files,
-        'skipped_no_examiner': skipped_no_examiner,
     }

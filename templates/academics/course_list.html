@@ -53,11 +53,11 @@
             <table class="w-full text-left border-collapse text-sm">
                 <thead>
                     <tr class="bg-stone-50/70 text-slate-600 border-b border-stone-200 text-xs font-bold uppercase tracking-wider">
-                        <th class="py-4 px-5">Course Code</th>
-                        <th class="py-4 px-5">Course Name</th>
                         <th class="py-4 px-5">Packet No</th>
+                        <th class="py-4 px-5">Course Code</th>
+                        <th class="py-4 px-5">Course Title</th>
+                        <th class="py-4 px-5">Year & Semester</th>
                         <th class="py-4 px-5">Scripts</th>
-                        <th class="py-4 px-5">Department & Semester</th>
                         <th class="py-4 px-5">Max Marks</th>
                         <th class="py-4 px-5">Configured Questions</th>
                         <th class="py-4 px-5 text-right col-actions w-36">Actions</th>
@@ -67,24 +67,27 @@
                     {% for course in page_obj %}
                     <tr class="hover:bg-warm-50/40 transition">
                         <td class="py-3.5 px-5">
+                            <span class="inline-flex items-center px-2.5 py-1 rounded-full font-mono font-bold text-xs bg-amber-50 text-amber-800 border border-amber-200">
+                                #{{ course.packet_number }}
+                            </span>
+                        </td>
+                        <td class="py-3.5 px-5">
                             <span class="inline-block px-2.5 py-1 rounded-full font-mono font-bold text-xs bg-brand-50 text-brand-700 border border-brand-200">
                                 {{ course.course_code }}
                             </span>
                         </td>
                         <td class="py-3.5 px-5 font-bold text-slate-900 text-sm">
                             {{ course.course_name }}
+                            {% if course.department %}
+                            <span class="block text-[11px] font-medium text-slate-400 mt-0.5">{{ course.department }}</span>
+                            {% endif %}
                         </td>
                         <td class="py-3.5 px-5">
-                            <span class="inline-flex items-center px-2.5 py-1 rounded-full font-mono font-bold text-xs bg-amber-50 text-amber-800 border border-amber-200">
-                                #{{ course.packet_number }}
-                            </span>
+                            <span class="block text-slate-800 font-semibold">Year {{ course.year }}</span>
+                            <span class="block text-[11px] text-slate-400 mt-0.5">Semester {{ course.semester }}</span>
                         </td>
                         <td class="py-3.5 px-5 font-mono font-bold text-slate-800 text-sm">
                             {{ course.number_of_answer_scripts }}
-                        </td>
-                        <td class="py-3.5 px-5">
-                            <span class="block text-slate-800 font-semibold">{{ course.department }}</span>
-                            <span class="block text-[11px] text-slate-400 mt-0.5">Semester {{ course.semester }}</span>
                         </td>
                         <td class="py-3.5 px-5 font-mono font-bold text-slate-800 text-sm">
                             {{ course.maximum_total_marks }}

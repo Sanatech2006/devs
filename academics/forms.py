@@ -82,15 +82,21 @@ class CourseForm(forms.ModelForm):
     class Meta:
         model = Course
         fields = [
+            'packet_number',
             'course_code',
             'course_name',
-            'department',
+            'year',
             'semester',
-            'maximum_total_marks',
-            'packet_number',
             'number_of_answer_scripts',
+            'department',
+            'maximum_total_marks',
         ]
         widgets = {
+            'packet_number': forms.NumberInput(attrs={
+                'class': INPUT_CLASS,
+                'min': '1',
+                'placeholder': 'e.g. 101, 102',
+            }),
             'course_code': forms.TextInput(attrs={
                 'class': INPUT_CLASS + ' uppercase',
                 'placeholder': 'e.g. CS301',
@@ -99,32 +105,32 @@ class CourseForm(forms.ModelForm):
                 'class': INPUT_CLASS,
                 'placeholder': 'e.g. Database Management Systems',
             }),
-            'department': forms.TextInput(attrs={
+            'year': forms.NumberInput(attrs={
                 'class': INPUT_CLASS,
-                'placeholder': 'e.g. Computer Science and Engineering',
+                'min': '1', 'max': '5',
             }),
             'semester': forms.NumberInput(attrs={
                 'class': INPUT_CLASS,
                 'min': '1', 'max': '10',
-            }),
-            'maximum_total_marks': forms.NumberInput(attrs={
-                'class': INPUT_CLASS,
-                'step': '0.5', 'min': '1',
-            }),
-            'packet_number': forms.NumberInput(attrs={
-                'class': INPUT_CLASS,
-                'min': '1',
-                'placeholder': 'e.g. 101, 102',
             }),
             'number_of_answer_scripts': forms.NumberInput(attrs={
                 'class': INPUT_CLASS,
                 'min': '1',
                 'placeholder': 'e.g. 60',
             }),
+            'department': forms.TextInput(attrs={
+                'class': INPUT_CLASS,
+                'placeholder': 'e.g. Computer Science and Engineering (optional)',
+            }),
+            'maximum_total_marks': forms.NumberInput(attrs={
+                'class': INPUT_CLASS,
+                'step': '0.5', 'min': '1',
+            }),
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields['department'].required = False
         if not self.instance.pk:
             self.fields['maximum_total_marks'].initial = 75
 
@@ -132,6 +138,12 @@ class CourseForm(forms.ModelForm):
         val = self.cleaned_data.get('packet_number')
         if val is None or val < 1:
             raise forms.ValidationError("Packet number is mandatory and must be a positive integer (>= 1).")
+        return val
+
+    def clean_year(self):
+        val = self.cleaned_data.get('year')
+        if val is None or val < 1 or val > 5:
+            raise forms.ValidationError("Year must be a whole number between 1 and 5.")
         return val
 
     def clean_number_of_answer_scripts(self):

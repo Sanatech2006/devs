@@ -1,4 +1,4 @@
-from django.core.validators import MinValueValidator
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
 
@@ -51,13 +51,21 @@ class Examination(models.Model):
 class Course(models.Model):
     course_code = models.CharField(max_length=50, unique=True, help_text="e.g. CS301, EC204")
     course_name = models.CharField(max_length=200)
-    department = models.CharField(max_length=100)
-    semester = models.PositiveSmallIntegerField(default=1)
+    department = models.CharField(max_length=100, blank=True, default='')
+    year = models.PositiveSmallIntegerField(
+        default=1,
+        validators=[MinValueValidator(1), MaxValueValidator(5)],
+        help_text="Year of Study (1-5)"
+    )
+    semester = models.PositiveSmallIntegerField(
+        default=1,
+        validators=[MinValueValidator(1), MaxValueValidator(10)],
+    )
     maximum_total_marks = models.DecimalField(max_digits=5, decimal_places=2, default=100.00)
     packet_number = models.IntegerField(
-        default=1,
+        unique=True,
         validators=[MinValueValidator(1)],
-        help_text="Mandatory examination script packet number (e.g. 101, 102)"
+        help_text="Unique mandatory examination script packet number (e.g. 101, 102)"
     )
     number_of_answer_scripts = models.PositiveIntegerField(
         default=1,
@@ -81,7 +89,15 @@ class Course(models.Model):
                 condition=models.Q(number_of_answer_scripts__gte=1),
                 name='course_number_of_answer_scripts_positive',
             ),
+            models.CheckConstraint(
+                condition=models.Q(year__gte=1, year__lte=5),
+                name='course_year_range',
+            ),
+            models.CheckConstraint(
+                condition=models.Q(semester__gte=1, semester__lte=10),
+                name='course_semester_range',
+            ),
         ]
 
     def __str__(self):
-        return f"{self.course_code} - {self.course_name} (Packet {self.packet_number}, Sem {self.semester})"
+        return f"{self.course_code} - {self.course_name} (Packet {self.packet_number}, Year {self.year}, Sem {self.semester})"

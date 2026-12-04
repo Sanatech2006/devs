@@ -196,19 +196,24 @@ class MultipleFileField(forms.FileField):
 
 
 class BulkScriptUploadForm(forms.Form):
+    packet_number = forms.TypedChoiceField(
+        label="Packet Number",
+        coerce=int,
+        empty_value=None,
+        required=True,
+        widget=forms.Select(attrs={
+            'class': SELECT_CLASS,
+            'id': 'id_packet_number',
+        }),
+    )
     examination = forms.ModelChoiceField(
         queryset=Examination.objects.all(),
+        required=False,
         widget=forms.Select(attrs={
             'class': SELECT_CLASS,
             'id': 'id_bulk_examination',
-        })
-    )
-    course = forms.ModelChoiceField(
-        queryset=Course.objects.all(),
-        widget=forms.Select(attrs={
-            'class': SELECT_CLASS,
-            'id': 'id_bulk_course',
-        })
+        }),
+        help_text="Examination session for these answer scripts (defaults to active examination).",
     )
     examiner = forms.ModelChoiceField(
         queryset=User.objects.filter(role=User.Role.EXAMINER, is_active=True).select_related('staff_profile'),
@@ -217,7 +222,7 @@ class BulkScriptUploadForm(forms.Form):
             'class': SELECT_CLASS,
             'id': 'id_bulk_examiner',
         }),
-        help_text="Optional: If scripts are not yet assigned, automatically assign them to this examiner."
+        help_text="Optional: If scripts are not yet assigned, automatically assign them to this examiner.",
     )
     pdf_files = MultipleFileField(
         required=False,
@@ -225,20 +230,26 @@ class BulkScriptUploadForm(forms.Form):
             'accept': '.pdf,application/pdf',
             'class': INPUT_CLASS,
             'multiple': True,
+            'id': 'id_pdf_files',
         }),
-        help_text="Select one or multiple PDF files named by register number (e.g. 714021104001.pdf)."
-    )
-    zip_archive = forms.FileField(
-        required=False,
-        widget=forms.FileInput(attrs={
-            'accept': '.zip,application/zip',
-            'class': INPUT_CLASS,
-        }),
-        help_text="Or upload a .ZIP archive containing student scanned PDF booklets."
+        help_text="Select PDF files strictly named by student Register Number (e.g. 123456001.pdf)."
     )
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        courses = Course.objects.order_by('packet_number')
+        self.fields['packet_number'].choices = [('', '-- Select Packet Number --')] + [
+            (c.packet_number, f"Packet #{c.packet_number} — {c.course_code} ({c.course_name})")
+            for c in courses
+        ]
+        if not self.is_bound and not self.initial.get('examination'):
+            active_exam = (
+                Examination.objects.filter(status=Examination.Status.ACTIVE).order_by('-start_date').first()
+                or Examination.objects.order_by('-start_date').first()
+            )
+            if active_exam:
+                self.fields['examination'].initial = active_exam.pk
+
         self.fields['examiner'].label_from_instance = lambda obj: (
             f"{obj.staff_profile.staff_name} ({obj.staff_profile.staff_id} - {obj.staff_profile.department})"
             if hasattr(obj, 'staff_profile') else f"{obj.get_full_name() or obj.username}"
@@ -246,12 +257,27 @@ class BulkScriptUploadForm(forms.Form):
 
     def clean(self):
         cleaned_data = super().clean()
+        packet_num = cleaned_data.get('packet_number')
+        if packet_num is not None:
+            course = Course.objects.filter(packet_number=packet_num).first()
+            if not course:
+                raise forms.ValidationError(f"Packet Number '{packet_num}' does not exist in Course Management.")
+            cleaned_data['course'] = course
+
+        exam = cleaned_data.get('examination')
+        if not exam:
+            exam = (
+                Examination.objects.filter(status=Examination.Status.ACTIVE).order_by('-start_date').first()
+                or Examination.objects.order_by('-start_date').first()
+            )
+            if not exam:
+                raise forms.ValidationError("No examination session found. Please create or select an examination session.")
+            cleaned_data['examination'] = exam
+
         pdf_files = cleaned_data.get('pdf_files')
-        zip_archive = cleaned_data.get('zip_archive')
-
         valid_pdfs = [f for f in pdf_files if f] if pdf_files else []
-
-        if not valid_pdfs and not zip_archive:
-            raise forms.ValidationError("Please provide at least one PDF file or a ZIP archive to upload.")
+        if not valid_pdfs:
+            raise forms.ValidationError("Please upload the answer script PDF files for the selected packet.")
+        cleaned_data['valid_pdfs'] = valid_pdfs
 
         return cleaned_data

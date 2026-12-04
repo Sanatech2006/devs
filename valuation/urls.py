@@ -19,6 +19,7 @@ urlpatterns = [
     path('assignments/', views.assignment_list, name='assignment_list'),
     path('assignments/create/', views.assignment_create, name='assignment_create'),
     path('assignments/upload/', views.bulk_upload_scripts, name='bulk_upload_scripts'),
+    path('assignments/upload/packet-details/', views.packet_details_api, name='packet_details_api'),
     path('assignments/<int:pk>/upload-pdf/', views.assignment_upload_pdf, name='assignment_upload_pdf'),
     path('assignments/<int:pk>/delete/', views.assignment_delete, name='assignment_delete'),
 

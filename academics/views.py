@@ -344,7 +344,12 @@ def course_list(request):
     if dept:
         courses = courses.filter(department=dept)
 
-    departments = Course.objects.values_list('department', flat=True).distinct().order_by('department')
+    departments = (
+        Course.objects.exclude(department='')
+        .values_list('department', flat=True)
+        .distinct()
+        .order_by('department')
+    )
 
     paginator = Paginator(courses, 15)
     page_obj = paginator.get_page(request.GET.get('page'))
@@ -427,18 +432,17 @@ def course_delete(request, pk):
 def course_download_template(request):
     """Serves a standardized Microsoft Excel (.xlsx) template for bulk course management ingestion."""
     headers = [
-        'Course Code',
-        'Course Name',
-        'Department',
-        'Semester',
-        'Maximum Total Marks',
         'Packet Number',
+        'Course Code',
+        'Course Title',
+        'Year',
+        'Semester',
         'Number of Answer Scripts',
     ]
     sample_rows = [
-        ['CS301', 'Database Management Systems', 'Computer Science and Engineering', 5, 75, 101, 60],
-        ['CS302', 'Operating Systems', 'Computer Science and Engineering', 5, 75, 102, 60],
-        ['IT303', 'Cloud Computing & Virtualization', 'Information Technology', 5, 75, 103, 55],
+        [101, 'CS301', 'Database Management Systems', 3, 5, 60],
+        [102, 'CS302', 'Operating Systems', 3, 5, 60],
+        [103, 'IT303', 'Cloud Computing & Virtualization', 3, 5, 55],
     ]
     wb = generate_excel_workbook(
         sheet_title="Course Management",
@@ -472,10 +476,19 @@ def course_bulk_upload(request):
 
             preview_rows, summary, can_confirm, missing_cols = validate_course_spreadsheet(rows_data)
             if missing_cols:
+                friendly_names = {
+                    'packet_number': 'Packet Number',
+                    'course_code': 'Course Code',
+                    'course_name': 'Course Title',
+                    'year': 'Year',
+                    'semester': 'Semester',
+                    'number_of_answer_scripts': 'Number of Answer Scripts',
+                }
+                missing_str = ', '.join(friendly_names.get(c, c) for c in missing_cols)
                 messages.error(
                     request,
-                    f"Uploaded file is missing required columns: {', '.join(missing_cols)}. "
-                    "Packet Number and Number of Answer Scripts are strictly mandatory."
+                    f"Uploaded file is missing required columns: {missing_str}. "
+                    "Required columns in order: Packet Number, Course Code, Course Title, Year, Semester, Number of Answer Scripts."
                 )
                 return render(request, 'academics/course_bulk_upload.html', {
                     'form': form,
@@ -487,13 +500,14 @@ def course_bulk_upload(request):
             if can_confirm:
                 request.session['course_preview_data'] = [
                     {
+                        'packet_number': int(r['packet_number']),
                         'course_code': r['course_code'],
                         'course_name': r['course_name'],
-                        'department': r['department'],
+                        'year': int(r['year']),
                         'semester': int(r['semester']),
-                        'maximum_total_marks': str(r['maximum_total_marks']),
-                        'packet_number': int(r['packet_number']),
                         'number_of_answer_scripts': int(r['number_of_answer_scripts']),
+                        'department': r.get('department', ''),
+                        'maximum_total_marks': str(r.get('maximum_total_marks', '75.00')),
                     }
                     for r in preview_rows
                 ]

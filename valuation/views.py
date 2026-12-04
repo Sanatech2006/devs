@@ -34,7 +34,6 @@ from .services.question_import import commit_question_import, validate_question_
 from .services.script_ingestion import (
     MAX_PDF_SIZE_BYTES,
     extract_pdf_pages_to_images,
-    extract_pdfs_from_zip,
     is_valid_pdf_upload,
     process_bulk_script_uploads,
 )
@@ -549,59 +548,97 @@ def assignment_upload_pdf(request, pk):
 
 
 @admin_required
+def packet_details_api(request):
+    """Return read-only course metadata for a selected Packet Number."""
+    raw_packet = request.GET.get('packet_number', '').strip()
+    if not raw_packet or not raw_packet.isdigit():
+        return JsonResponse({'found': False, 'error': 'Invalid Packet Number.'}, status=400)
+
+    course = Course.objects.filter(packet_number=int(raw_packet)).first()
+    if not course:
+        return JsonResponse({'found': False, 'error': f'Packet #{raw_packet} not found.'}, status=404)
+
+    uploaded_count = (
+        ScriptAssignment.objects.filter(course=course)
+        .exclude(Q(answer_script_pdf__isnull=True) | Q(answer_script_pdf=''))
+        .count()
+    )
+    return JsonResponse({
+        'found': True,
+        'course_id': course.id,
+        'packet_number': course.packet_number,
+        'course_code': course.course_code,
+        'course_name': course.course_name,
+        'year': course.year,
+        'semester': course.semester,
+        'number_of_answer_scripts': course.number_of_answer_scripts,
+        'uploaded_count': uploaded_count,
+    })
+
+
+@admin_required
 def bulk_upload_scripts(request):
     upload_results = None
+    selected_course = None
 
     if request.method == 'POST':
         form = BulkScriptUploadForm(request.POST, request.FILES)
+        raw_packet = request.POST.get('packet_number', '').strip()
+        if raw_packet.isdigit():
+            selected_course = Course.objects.filter(packet_number=int(raw_packet)).first()
+
         if form.is_valid():
             exam = form.cleaned_data['examination']
             course = form.cleaned_data['course']
+            selected_course = course
             examiner = form.cleaned_data.get('examiner')
-            zip_archive = request.FILES.get('zip_archive')
-            pdf_files = request.FILES.getlist('pdf_files')
+            pdf_files = form.cleaned_data['valid_pdfs']
 
-            files_to_process = []
+            files_to_process = [(f.name, f) for f in pdf_files]
 
-            if zip_archive:
-                try:
-                    files_to_process.extend(extract_pdfs_from_zip(zip_archive))
-                except ValueError as exc:
-                    messages.error(request, str(exc))
-                    return render(request, 'valuation/script_bulk_upload.html', {'form': form})
+            try:
+                upload_results = process_bulk_script_uploads(
+                    exam=exam,
+                    course=course,
+                    examiner=examiner,
+                    uploaded_by=request.user,
+                    files_to_process=files_to_process,
+                )
+            except Exception:
+                logger.exception("Unexpected error during packet answer script upload")
+                messages.error(
+                    request,
+                    "An unexpected error occurred while saving the answer scripts. No files were saved."
+                )
+                return render(request, 'valuation/script_bulk_upload.html', {
+                    'form': form,
+                    'selected_course': selected_course,
+                    'results': None,
+                })
 
-            for f in pdf_files:
-                if f and is_valid_pdf_upload(f):
-                    files_to_process.append((f.name, f))
-
-            if not files_to_process:
-                messages.warning(request, "No valid PDF files were found to process.")
-                return render(request, 'valuation/script_bulk_upload.html', {'form': form})
-
-            upload_results = process_bulk_script_uploads(
-                exam=exam,
-                course=course,
-                examiner=examiner,
-                uploaded_by=request.user,
-                files_to_process=files_to_process,
-            )
-
-            if upload_results['matched_success']:
+            if upload_results['success']:
                 messages.success(
                     request,
-                    f"Successfully processed {upload_results['success_count']} answer script(s) for {course.course_code}."
+                    f"Successfully uploaded and linked all {upload_results['success_count']} answer script(s) "
+                    f"for Packet #{course.packet_number} ({course.course_code} - {course.course_name})."
                 )
-            if upload_results['unmatched_files'] or upload_results['skipped_no_examiner']:
-                total_unlinked = upload_results['unmatched_count'] + upload_results['skipped_count']
-                messages.warning(
+            else:
+                messages.error(
                     request,
-                    f"Notice: {total_unlinked} file(s) could not be linked. Review the details below."
+                    f"Batch upload rejected for Packet #{course.packet_number} ({course.course_code}). "
+                    "No files were saved. Review the validation errors below and try again."
                 )
     else:
         form = BulkScriptUploadForm()
+        raw_packet = request.GET.get('packet_number', '').strip()
+        if raw_packet.isdigit():
+            selected_course = Course.objects.filter(packet_number=int(raw_packet)).first()
+            if selected_course:
+                form.initial['packet_number'] = selected_course.packet_number
 
     return render(request, 'valuation/script_bulk_upload.html', {
         'form': form,
+        'selected_course': selected_course,
         'results': upload_results,
     })
 

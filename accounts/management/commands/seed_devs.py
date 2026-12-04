@@ -44,6 +44,7 @@ class Command(BaseCommand):
             defaults={
                 'course_name': 'Database Management Systems',
                 'department': 'Computer Science and Engineering',
+                'year': 3,
                 'semester': 5,
                 'maximum_total_marks': DEFAULT_TOTAL_MARKS,
                 'packet_number': 101,
@@ -56,6 +57,7 @@ class Command(BaseCommand):
             defaults={
                 'course_name': 'Operating Systems',
                 'department': 'Computer Science and Engineering',
+                'year': 3,
                 'semester': 5,
                 'maximum_total_marks': DEFAULT_TOTAL_MARKS,
                 'packet_number': 102,
@@ -68,6 +70,7 @@ class Command(BaseCommand):
             defaults={
                 'course_name': 'Computer Networks',
                 'department': 'Information Technology',
+                'year': 3,
                 'semester': 5,
                 'maximum_total_marks': DEFAULT_TOTAL_MARKS,
                 'packet_number': 103,

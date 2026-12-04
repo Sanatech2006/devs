@@ -32,7 +32,7 @@
                 </span>
                 <h2 class="text-xl sm:text-2xl font-black tracking-tight text-white">Batch Upload Examination Courses</h2>
                 <p class="text-xs sm:text-sm text-slate-300 mt-1 max-w-2xl leading-relaxed">
-                    Upload curriculum courses in bulk using standard Microsoft Excel (.xlsx) spreadsheets. All parameters including <strong>Packet Number</strong>, <strong>Number of Answer Scripts</strong>, and <strong>Maximum Total Marks</strong> are pre-validated before any records are committed to the database.
+                    Upload curriculum courses in bulk using standard Microsoft Excel (.xlsx) spreadsheets with columns in exact order: <strong>Packet Number</strong>, <strong>Course Code</strong>, <strong>Course Title</strong>, <strong>Year</strong>, <strong>Semester</strong>, and <strong>Number of Answer Scripts</strong>. All fields are pre-validated before any records are committed to the database.
                 </p>
             </div>
             <div class="p-3.5 bg-white/10 rounded-2xl border border-white/10 backdrop-blur-sm text-xs space-y-1 text-slate-200">
@@ -64,43 +64,37 @@
                 </thead>
                 <tbody class="divide-y divide-stone-100 font-mono text-[11px]">
                     <tr class="hover:bg-warm-50/40">
-                        <td class="py-2.5 px-4 font-bold text-brand-700">Course Code</td>
+                        <td class="py-2.5 px-4 font-bold text-brand-700">1. Packet Number</td>
+                        <td class="py-2.5 px-4"><span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 font-bold border border-rose-200">Yes (Mandatory)</span></td>
+                        <td class="py-2.5 px-4 text-slate-500">packet_number, packet_no, packet</td>
+                        <td class="py-2.5 px-4 text-slate-800 font-sans">Unique positive integer &ge; 1 (e.g. <code class="font-mono text-brand-600">101</code>)</td>
+                    </tr>
+                    <tr class="hover:bg-warm-50/40">
+                        <td class="py-2.5 px-4 font-bold text-brand-700">2. Course Code</td>
                         <td class="py-2.5 px-4"><span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 font-bold border border-rose-200">Yes (Mandatory)</span></td>
                         <td class="py-2.5 px-4 text-slate-500">course_code, code</td>
                         <td class="py-2.5 px-4 text-slate-800 font-sans">Unique uppercase code (e.g. <code class="font-mono text-brand-600">CS301</code>)</td>
                     </tr>
                     <tr class="hover:bg-warm-50/40">
-                        <td class="py-2.5 px-4 font-bold text-brand-700">Course Name</td>
+                        <td class="py-2.5 px-4 font-bold text-brand-700">3. Course Title</td>
                         <td class="py-2.5 px-4"><span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 font-bold border border-rose-200">Yes (Mandatory)</span></td>
-                        <td class="py-2.5 px-4 text-slate-500">course_name, name, title</td>
-                        <td class="py-2.5 px-4 text-slate-800 font-sans">Full course name (e.g. Database Management Systems)</td>
+                        <td class="py-2.5 px-4 text-slate-500">course_title, course_name, title, name</td>
+                        <td class="py-2.5 px-4 text-slate-800 font-sans">Full course title (e.g. Database Management Systems)</td>
                     </tr>
                     <tr class="hover:bg-warm-50/40">
-                        <td class="py-2.5 px-4 font-bold text-brand-700">Department</td>
+                        <td class="py-2.5 px-4 font-bold text-brand-700">4. Year</td>
                         <td class="py-2.5 px-4"><span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 font-bold border border-rose-200">Yes (Mandatory)</span></td>
-                        <td class="py-2.5 px-4 text-slate-500">department, dept, branch</td>
-                        <td class="py-2.5 px-4 text-slate-800 font-sans">Academic department (e.g. Computer Science and Engineering)</td>
+                        <td class="py-2.5 px-4 text-slate-500">year</td>
+                        <td class="py-2.5 px-4 text-slate-800 font-sans">Year of study: integer between <strong>1 and 5</strong></td>
                     </tr>
                     <tr class="hover:bg-warm-50/40">
-                        <td class="py-2.5 px-4 font-bold text-brand-700">Semester</td>
+                        <td class="py-2.5 px-4 font-bold text-brand-700">5. Semester</td>
                         <td class="py-2.5 px-4"><span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 font-bold border border-rose-200">Yes (Mandatory)</span></td>
                         <td class="py-2.5 px-4 text-slate-500">semester, sem</td>
-                        <td class="py-2.5 px-4 text-slate-800 font-sans">Current semester: integer between <strong>1 and 10</strong></td>
+                        <td class="py-2.5 px-4 text-slate-800 font-sans">Semester: integer between <strong>1 and 10</strong></td>
                     </tr>
                     <tr class="hover:bg-warm-50/40">
-                        <td class="py-2.5 px-4 font-bold text-brand-700">Maximum Total Marks</td>
-                        <td class="py-2.5 px-4"><span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 font-bold border border-rose-200">Yes (Mandatory)</span></td>
-                        <td class="py-2.5 px-4 text-slate-500">maximum_total_marks, max_marks</td>
-                        <td class="py-2.5 px-4 text-slate-800 font-sans">Total exam marks (e.g. <code class="font-mono text-brand-600">100.0</code>)</td>
-                    </tr>
-                    <tr class="hover:bg-warm-50/40">
-                        <td class="py-2.5 px-4 font-bold text-brand-700">Packet Number</td>
-                        <td class="py-2.5 px-4"><span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 font-bold border border-rose-200">Yes (Mandatory)</span></td>
-                        <td class="py-2.5 px-4 text-slate-500">packet_number, packet_no, packet</td>
-                        <td class="py-2.5 px-4 text-slate-800 font-sans">Examination script packet ID: positive integer (e.g. <code class="font-mono text-brand-600">101</code>)</td>
-                    </tr>
-                    <tr class="hover:bg-warm-50/40">
-                        <td class="py-2.5 px-4 font-bold text-brand-700">Number of Answer Scripts</td>
+                        <td class="py-2.5 px-4 font-bold text-brand-700">6. Number of Answer Scripts</td>
                         <td class="py-2.5 px-4"><span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 font-bold border border-rose-200">Yes (Mandatory)</span></td>
                         <td class="py-2.5 px-4 text-slate-500">number_of_answer_scripts, answer_scripts</td>
                         <td class="py-2.5 px-4 text-slate-800 font-sans">Total expected answer scripts: positive integer &ge; 1 (e.g. <code class="font-mono text-brand-600">60</code>)</td>
@@ -239,13 +233,12 @@
                         <tr class="bg-stone-50/70 text-slate-600 uppercase font-bold tracking-wider border-b border-stone-200">
                             <th class="py-3 px-4 w-12 text-center">Row</th>
                             <th class="py-3 px-4 w-28">Status</th>
-                            <th class="py-3 px-4">Course Code</th>
-                            <th class="py-3 px-4">Course Name</th>
-                            <th class="py-3 px-4">Department</th>
-                            <th class="py-3 px-4 w-20 text-center">Sem</th>
-                            <th class="py-3 px-4 w-24 text-center">Max Marks</th>
                             <th class="py-3 px-4 w-24 text-center">Packet No</th>
-                            <th class="py-3 px-4 w-24 text-center">Scripts</th>
+                            <th class="py-3 px-4">Course Code</th>
+                            <th class="py-3 px-4">Course Title</th>
+                            <th class="py-3 px-4 w-20 text-center">Year</th>
+                            <th class="py-3 px-4 w-20 text-center">Sem</th>
+                            <th class="py-3 px-4 w-28 text-center">Scripts</th>
                             <th class="py-3 px-4">Validation Notes / Issues</th>
                         </tr>
                     </thead>
@@ -264,23 +257,20 @@
                                 </span>
                                 {% endif %}
                             </td>
+                            <td class="py-3 px-4 font-mono font-bold text-center {% if not item.packet_number %}text-rose-600{% else %}text-brand-700 bg-brand-50/60 rounded-xl{% endif %}">
+                                {{ item.packet_number|default:"-" }}
+                            </td>
                             <td class="py-3 px-4 font-mono font-bold {% if not item.course_code %}text-rose-500 italic{% else %}text-brand-700{% endif %}">
                                 {{ item.course_code|default:"[Missing]" }}
                             </td>
                             <td class="py-3 px-4 font-semibold {% if not item.course_name %}text-rose-500 italic{% else %}text-slate-900{% endif %}">
                                 {{ item.course_name|default:"[Missing]" }}
                             </td>
-                            <td class="py-3 px-4 text-slate-600">
-                                {{ item.department|default:"[No Dept]" }}
+                            <td class="py-3 px-4 font-mono font-bold text-center {% if not item.year %}text-rose-600{% else %}text-slate-700{% endif %}">
+                                {{ item.year|default:"-" }}
                             </td>
                             <td class="py-3 px-4 font-mono font-bold text-center {% if not item.semester %}text-rose-600{% else %}text-slate-700{% endif %}">
                                 {{ item.semester|default:"-" }}
-                            </td>
-                            <td class="py-3 px-4 font-mono font-bold text-center text-slate-700">
-                                {{ item.maximum_total_marks|default:"-" }}
-                            </td>
-                            <td class="py-3 px-4 font-mono font-bold text-center {% if not item.packet_number %}text-rose-600{% else %}text-brand-700 bg-brand-50/60 rounded-xl{% endif %}">
-                                {{ item.packet_number|default:"-" }}
                             </td>
                             <td class="py-3 px-4 font-mono font-bold text-center {% if not item.number_of_answer_scripts %}text-rose-600{% else %}text-slate-800{% endif %}">
                                 {{ item.number_of_answer_scripts|default:"-" }}

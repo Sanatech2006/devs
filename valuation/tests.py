@@ -62,21 +62,25 @@ class DEVSSystemTests(TestCase):
 
         # 4. Create Courses
         self.course_cs301 = Course.objects.create(
+            packet_number=301,
             course_code='CS301',
             course_name='Database Management Systems',
             department='Computer Science',
+            year=3,
             semester=5,
             maximum_total_marks=Decimal('100.00'),
-            number_of_answer_scripts=60,
+            number_of_answer_scripts=2,
         )
 
         self.course_cs302 = Course.objects.create(
+            packet_number=302,
             course_code='CS302',
             course_name='Operating Systems',
             department='Computer Science',
+            year=3,
             semester=5,
             maximum_total_marks=Decimal('100.00'),
-            number_of_answer_scripts=55,
+            number_of_answer_scripts=2,
         )
 
         # 5. Create Students
@@ -150,12 +154,13 @@ class DEVSSystemTests(TestCase):
 
         # Test Course Creation
         res_course = self.client.post(reverse('academics:course_create'), {
+            'packet_number': 105,
             'course_code': 'CS999',
             'course_name': 'Artificial Intelligence',
             'department': 'Computer Science',
+            'year': 3,
             'semester': 6,
             'maximum_total_marks': 100.0,
-            'packet_number': 105,
             'number_of_answer_scripts': 45,
         })
         self.assertEqual(res_course.status_code, 302)
@@ -873,45 +878,180 @@ class DEVSSystemTests(TestCase):
         self.assertFalse(payload['success'])
         self.assertIn(str(q1.id), payload['errors'])
 
-    def test_bulk_upload_scripts_blocks_locked_and_invalid_magic_bytes(self):
-        """Bulk script upload skips locked SUBMITTED scripts and rejects disguised non-PDF files."""
+    def test_packet_details_api_and_upload_page_field_order(self):
+        """Packet details API returns exact course metadata and upload page renders the 6 fields in exact order."""
+        self.client.login(username='admin_test', password='adminpassword')
+        res_page = self.client.get(reverse('valuation:bulk_upload_scripts'))
+        self.assertEqual(res_page.status_code, 200)
+        html = res_page.content.decode('utf-8')
+        ordered_labels = [
+            '1. Packet Number *',
+            '2. Course Code',
+            '3. Course Title',
+            '4. Year',
+            '5. Semester',
+            '6. Number of Answer Scripts',
+        ]
+        positions = [html.index(label) for label in ordered_labels]
+        self.assertEqual(positions, sorted(positions))
+
+        res_api = self.client.get(
+            reverse('valuation:packet_details_api'),
+            {'packet_number': self.course_cs301.packet_number},
+        )
+        self.assertEqual(res_api.status_code, 200)
+        data = res_api.json()
+        self.assertTrue(data['found'])
+        self.assertEqual(data['packet_number'], 301)
+        self.assertEqual(data['course_code'], 'CS301')
+        self.assertEqual(data['course_name'], 'Database Management Systems')
+        self.assertEqual(data['year'], 3)
+        self.assertEqual(data['semester'], 5)
+        self.assertEqual(data['number_of_answer_scripts'], 2)
+
+        res_missing = self.client.get(reverse('valuation:packet_details_api'), {'packet_number': 99999})
+        self.assertEqual(res_missing.status_code, 404)
+
+    def test_packet_upload_rejects_mismatched_file_count(self):
+        """Uploading fewer or more PDFs than number_of_answer_scripts rejects the entire batch."""
         from django.core.files.uploadedfile import SimpleUploadedFile
 
         self.client.login(username='admin_test', password='adminpassword')
-        locked_assignment = ScriptAssignment.objects.create(
-            examination=self.exam,
-            course=self.course_cs301,
-            student=self.student1,
-            examiner=self.examiner1,
-            evaluation_status=ScriptAssignment.Status.SUBMITTED,
-            submitted_at=timezone.now(),
+        student3 = Student.objects.create(
+            register_number='REG1003',
+            student_name='Student Charlie',
+            department='Computer Science',
+            course='B.E. CSE',
+            year=3,
+            semester=5,
         )
-        valid_pdf_for_locked = SimpleUploadedFile(
-            f"{self.student1.register_number}.pdf",
-            b"%PDF-1.4 valid header",
-            content_type="application/pdf",
-        )
-        fake_pdf = SimpleUploadedFile(
-            f"{self.student2.register_number}.pdf",
-            b"NOT_A_PDF_PAYLOAD",
-            content_type="application/pdf",
-        )
-        res = self.client.post(
+
+        # Expected count is 2 -> 1 file rejected
+        f1 = SimpleUploadedFile(f"{self.student1.register_number}.pdf", b"%PDF-1.4 valid 1", content_type="application/pdf")
+        res_too_few = self.client.post(
             reverse('valuation:bulk_upload_scripts'),
             {
+                'packet_number': self.course_cs301.packet_number,
                 'examination': self.exam.id,
-                'course': self.course_cs301.id,
                 'examiner': self.examiner1.id,
-                'pdf_files': [valid_pdf_for_locked, fake_pdf],
+                'pdf_files': [f1],
             },
         )
-        self.assertEqual(res.status_code, 200)
-        locked_assignment.refresh_from_db()
-        self.assertFalse(bool(locked_assignment.answer_script_pdf))
-        self.assertFalse(
-            ScriptAssignment.objects.filter(
-                examination=self.exam, course=self.course_cs301, student=self.student2
-            ).exists()
+        self.assertEqual(res_too_few.status_code, 200)
+        self.assertFalse(res_too_few.context['results']['success'])
+        self.assertEqual(ScriptAssignment.objects.filter(course=self.course_cs301).count(), 0)
+
+        # Expected count is 2 -> 3 files rejected
+        f1b = SimpleUploadedFile(f"{self.student1.register_number}.pdf", b"%PDF-1.4 valid 1", content_type="application/pdf")
+        f2b = SimpleUploadedFile(f"{self.student2.register_number}.pdf", b"%PDF-1.4 valid 2", content_type="application/pdf")
+        f3b = SimpleUploadedFile(f"{student3.register_number}.pdf", b"%PDF-1.4 valid 3", content_type="application/pdf")
+        res_too_many = self.client.post(
+            reverse('valuation:bulk_upload_scripts'),
+            {
+                'packet_number': self.course_cs301.packet_number,
+                'examination': self.exam.id,
+                'examiner': self.examiner1.id,
+                'pdf_files': [f1b, f2b, f3b],
+            },
         )
+        self.assertEqual(res_too_many.status_code, 200)
+        self.assertFalse(res_too_many.context['results']['success'])
+        self.assertEqual(ScriptAssignment.objects.filter(course=self.course_cs301).count(), 0)
+
+    def test_packet_upload_rejects_arbitrary_filenames_non_pdf_and_duplicates_atomically(self):
+        """Strict validation rejects arbitrary filenames, non-PDFs, and duplicate register numbers without partial saves."""
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        self.client.login(username='admin_test', password='adminpassword')
+
+        # 1. Arbitrary filename (prefix/suffix) rejects whole batch even when paired with valid file
+        valid_f1 = SimpleUploadedFile(f"{self.student1.register_number}.pdf", b"%PDF-1.4 valid 1", content_type="application/pdf")
+        arbitrary_f2 = SimpleUploadedFile(f"script_{self.student2.register_number}_CS301.pdf", b"%PDF-1.4 valid 2", content_type="application/pdf")
+        res_arb = self.client.post(
+            reverse('valuation:bulk_upload_scripts'),
+            {
+                'packet_number': self.course_cs301.packet_number,
+                'examination': self.exam.id,
+                'examiner': self.examiner1.id,
+                'pdf_files': [valid_f1, arbitrary_f2],
+            },
+        )
+        self.assertEqual(res_arb.status_code, 200)
+        self.assertFalse(res_arb.context['results']['success'])
+        self.assertEqual(ScriptAssignment.objects.filter(course=self.course_cs301).count(), 0)
+
+        # 2. Invalid PDF payload (bad magic bytes) rejects whole batch
+        valid_f1b = SimpleUploadedFile(f"{self.student1.register_number}.pdf", b"%PDF-1.4 valid 1", content_type="application/pdf")
+        fake_pdf = SimpleUploadedFile(f"{self.student2.register_number}.pdf", b"NOT_A_PDF_PAYLOAD", content_type="application/pdf")
+        res_fake = self.client.post(
+            reverse('valuation:bulk_upload_scripts'),
+            {
+                'packet_number': self.course_cs301.packet_number,
+                'examination': self.exam.id,
+                'examiner': self.examiner1.id,
+                'pdf_files': [valid_f1b, fake_pdf],
+            },
+        )
+        self.assertEqual(res_fake.status_code, 200)
+        self.assertFalse(res_fake.context['results']['success'])
+        self.assertEqual(ScriptAssignment.objects.filter(course=self.course_cs301).count(), 0)
+
+        # 3. Duplicate Register Number in same batch rejects whole batch
+        dup_a = SimpleUploadedFile(f"{self.student1.register_number}.pdf", b"%PDF-1.4 valid 1", content_type="application/pdf")
+        dup_b = SimpleUploadedFile(f"{self.student1.register_number.lower()}.pdf", b"%PDF-1.4 valid 2", content_type="application/pdf")
+        res_dup = self.client.post(
+            reverse('valuation:bulk_upload_scripts'),
+            {
+                'packet_number': self.course_cs301.packet_number,
+                'examination': self.exam.id,
+                'examiner': self.examiner1.id,
+                'pdf_files': [dup_a, dup_b],
+            },
+        )
+        self.assertEqual(res_dup.status_code, 200)
+        self.assertFalse(res_dup.context['results']['success'])
+        self.assertEqual(ScriptAssignment.objects.filter(course=self.course_cs301).count(), 0)
+
+    def test_packet_upload_success_and_prevents_duplicate_packet_student_upload(self):
+        """Valid exact-count batch uploads atomically and subsequent duplicate upload for same student/packet is rejected."""
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        self.client.login(username='admin_test', password='adminpassword')
+        f1 = SimpleUploadedFile(f"{self.student1.register_number}.pdf", b"%PDF-1.4 valid 1", content_type="application/pdf")
+        f2 = SimpleUploadedFile(f"{self.student2.register_number}.pdf", b"%PDF-1.4 valid 2", content_type="application/pdf")
+
+        res_ok = self.client.post(
+            reverse('valuation:bulk_upload_scripts'),
+            {
+                'packet_number': self.course_cs301.packet_number,
+                'examination': self.exam.id,
+                'examiner': self.examiner1.id,
+                'pdf_files': [f1, f2],
+            },
+        )
+        self.assertEqual(res_ok.status_code, 200)
+        self.assertTrue(res_ok.context['results']['success'])
+        self.assertEqual(res_ok.context['results']['success_count'], 2)
+
+        a1 = ScriptAssignment.objects.get(examination=self.exam, course=self.course_cs301, student=self.student1)
+        a2 = ScriptAssignment.objects.get(examination=self.exam, course=self.course_cs301, student=self.student2)
+        self.assertTrue(bool(a1.answer_script_pdf))
+        self.assertTrue(bool(a2.answer_script_pdf))
+
+        # Re-uploading for the same student and packet must be rejected
+        f1_again = SimpleUploadedFile(f"{self.student1.register_number}.pdf", b"%PDF-1.4 valid 1", content_type="application/pdf")
+        f2_again = SimpleUploadedFile(f"{self.student2.register_number}.pdf", b"%PDF-1.4 valid 2", content_type="application/pdf")
+        res_dup_packet = self.client.post(
+            reverse('valuation:bulk_upload_scripts'),
+            {
+                'packet_number': self.course_cs301.packet_number,
+                'examination': self.exam.id,
+                'examiner': self.examiner1.id,
+                'pdf_files': [f1_again, f2_again],
+            },
+        )
+        self.assertEqual(res_dup_packet.status_code, 200)
+        self.assertFalse(res_dup_packet.context['results']['success'])
+        self.assertEqual(len(res_dup_packet.context['results']['file_errors']), 2)
 
 

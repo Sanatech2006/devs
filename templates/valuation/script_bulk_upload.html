@@ -21,18 +21,22 @@
     <div class="bg-gradient-to-r from-blue-900 to-slate-900 text-white p-6 sm:p-7 rounded-3xl shadow-soft">
         <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
             <div>
+                <span class="inline-block px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-brand-500/20 text-brand-300 border border-brand-400/30 mb-2">
+                    Packet-Based Batch Upload &bull; Strict Atomic Validation
+                </span>
                 <h2 class="text-xl sm:text-2xl font-black tracking-tight text-white">Upload Scanned Answer Scripts</h2>
                 <p class="text-xs sm:text-sm text-slate-300 mt-1 max-w-2xl leading-relaxed">
-                    Upload scanned examination answer scripts in bulk. The system automatically matches student register numbers from filenames.
+                    Select a <strong>Packet Number</strong> to automatically load its course details and expected script count. Upload the exact number of PDF files, each strictly named by the student's Register Number.
                 </p>
             </div>
-            <div class="p-3.5 bg-white/10 rounded-2xl border border-white/10 backdrop-blur-sm text-xs space-y-1.5 text-slate-200">
+            <div class="p-3.5 bg-white/10 rounded-2xl border border-white/10 backdrop-blur-sm text-xs space-y-1.5 text-slate-200 flex-shrink-0">
                 <p class="font-bold text-white flex items-center gap-1.5">
                     <svg class="w-4 h-4 text-emerald-400" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
-                    Accepted Filename Formats:
+                    Strict PDF Filename Format:
                 </p>
-                <code class="block font-mono text-[11px] bg-slate-950/60 px-2.5 py-1 rounded-lg text-emerald-300">714021104001.pdf</code>
-                <code class="block font-mono text-[11px] bg-slate-950/60 px-2.5 py-1 rounded-lg text-emerald-300">script_714021104001_CS301.pdf</code>
+                <code class="block font-mono text-[11px] bg-slate-950/60 px-2.5 py-1 rounded-lg text-emerald-300">123456001.pdf</code>
+                <code class="block font-mono text-[11px] bg-slate-950/60 px-2.5 py-1 rounded-lg text-emerald-300">123456002.pdf</code>
+                <span class="block text-[10px] text-slate-300">Only &lt;RegisterNumber&gt;.pdf accepted</span>
             </div>
         </div>
     </div>
@@ -40,11 +44,11 @@
     <!-- MAIN UPLOAD FORM CARD -->
     <div class="bg-white rounded-3xl border border-stone-200/90 shadow-soft overflow-hidden">
         <div class="px-7 py-5 bg-stone-50/70 border-b border-stone-200/80 flex items-center justify-between">
-            <h3 class="font-bold text-slate-800 text-sm">Upload Answer Scripts File Selector</h3>
-            <span class="text-xs text-slate-400">Step 1 of 2</span>
+            <h3 class="font-bold text-slate-800 text-sm">Packet Selection & Answer Script Upload</h3>
+            <span class="text-xs text-slate-400">All-or-Nothing Atomic Verification</span>
         </div>
 
-        <form method="POST" enctype="multipart/form-data" class="p-7 space-y-6">
+        <form method="POST" enctype="multipart/form-data" class="p-7 space-y-6" id="packetUploadForm">
             {% csrf_token %}
 
             {% if form.non_field_errors %}
@@ -53,74 +57,169 @@
             </div>
             {% endif %}
 
-            <!-- Dropdowns Grid -->
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Examination Session *</label>
-                    {{ form.examination }}
-                    {% if form.examination.errors %}<p class="text-xs text-rose-600 mt-1 font-semibold">{{ form.examination.errors.0 }}</p>{% endif %}
+            <!-- ORDERED PACKET & COURSE DETAILS (Exact 1-6 Order) -->
+            <div class="space-y-4">
+                <div class="flex items-center justify-between">
+                    <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-brand-600"></span>
+                        <span>Packet & Course Information</span>
+                    </h4>
+                    <span id="packetLookupStatus" class="text-[11px] font-semibold text-slate-400">
+                        {% if selected_course %}Packet #{{ selected_course.packet_number }} loaded{% else %}Select a Packet Number to begin{% endif %}
+                    </span>
                 </div>
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Course *</label>
-                    {{ form.course }}
-                    {% if form.course.errors %}<p class="text-xs text-rose-600 mt-1 font-semibold">{{ form.course.errors.0 }}</p>{% endif %}
-                </div>
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Examiner Assignment</label>
-                    {{ form.examiner }}
-                    <span class="text-[11px] text-slate-400 mt-1 block">Optional: Auto-assigns examiner for newly linked scripts</span>
-                    {% if form.examiner.errors %}<p class="text-xs text-rose-600 mt-1 font-semibold">{{ form.examiner.errors.0 }}</p>{% endif %}
+
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                    <!-- 1. Packet Number -->
+                    <div>
+                        <label for="id_packet_number" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+                            1. Packet Number *
+                        </label>
+                        {{ form.packet_number }}
+                        {% if form.packet_number.errors %}<p class="text-xs text-rose-600 mt-1 font-semibold">{{ form.packet_number.errors.0 }}</p>{% endif %}
+                    </div>
+
+                    <!-- 2. Course Code (Read-Only) -->
+                    <div>
+                        <label for="id_course_code" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+                            2. Course Code
+                        </label>
+                        <input type="text"
+                               id="id_course_code"
+                               value="{{ selected_course.course_code|default:'' }}"
+                               placeholder="Auto-populated"
+                               readonly
+                               class="w-full px-4 py-2.5 rounded-full border border-stone-200 bg-stone-100 text-sm font-mono font-bold text-slate-700 cursor-not-allowed outline-none">
+                    </div>
+
+                    <!-- 3. Course Title (Read-Only) -->
+                    <div>
+                        <label for="id_course_title" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+                            3. Course Title
+                        </label>
+                        <input type="text"
+                               id="id_course_title"
+                               value="{{ selected_course.course_name|default:'' }}"
+                               placeholder="Auto-populated"
+                               readonly
+                               class="w-full px-4 py-2.5 rounded-full border border-stone-200 bg-stone-100 text-sm font-semibold text-slate-700 cursor-not-allowed outline-none">
+                    </div>
+
+                    <!-- 4. Year (Read-Only) -->
+                    <div>
+                        <label for="id_year" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+                            4. Year
+                        </label>
+                        <input type="text"
+                               id="id_year"
+                               value="{{ selected_course.year|default:'' }}"
+                               placeholder="Auto-populated"
+                               readonly
+                               class="w-full px-4 py-2.5 rounded-full border border-stone-200 bg-stone-100 text-sm font-mono font-bold text-slate-700 cursor-not-allowed outline-none">
+                    </div>
+
+                    <!-- 5. Semester (Read-Only) -->
+                    <div>
+                        <label for="id_semester" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+                            5. Semester
+                        </label>
+                        <input type="text"
+                               id="id_semester"
+                               value="{{ selected_course.semester|default:'' }}"
+                               placeholder="Auto-populated"
+                               readonly
+                               class="w-full px-4 py-2.5 rounded-full border border-stone-200 bg-stone-100 text-sm font-mono font-bold text-slate-700 cursor-not-allowed outline-none">
+                    </div>
+
+                    <!-- 6. Number of Answer Scripts (Read-Only) -->
+                    <div>
+                        <label for="id_number_of_answer_scripts" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+                            6. Number of Answer Scripts
+                        </label>
+                        <input type="text"
+                               id="id_number_of_answer_scripts"
+                               value="{{ selected_course.number_of_answer_scripts|default:'' }}"
+                               placeholder="Auto-populated"
+                               readonly
+                               class="w-full px-4 py-2.5 rounded-full border border-brand-200 bg-brand-50/70 text-sm font-mono font-black text-brand-800 cursor-not-allowed outline-none">
+                    </div>
                 </div>
             </div>
 
-            <!-- Upload Methods (Tab / Dual Choice) -->
-            <div class="border-t border-stone-100 pt-6 space-y-6">
-                <div>
-                    <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider mb-1">Choose File Source</h4>
-                    <p class="text-xs text-slate-500">You can select multiple individual PDF files directly from your computer, or upload a single compressed ZIP bundle.</p>
+            <!-- EXAMINATION & EXAMINER ASSIGNMENT ROUTING -->
+            <div class="border-t border-stone-100 pt-5">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <div>
+                        <label for="id_bulk_examination" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Examination Session</label>
+                        {{ form.examination }}
+                        <span class="text-[11px] text-slate-400 mt-1 block">Session for script assignment matching</span>
+                        {% if form.examination.errors %}<p class="text-xs text-rose-600 mt-1 font-semibold">{{ form.examination.errors.0 }}</p>{% endif %}
+                    </div>
+                    <div>
+                        <label for="id_bulk_examiner" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Examiner Assignment (Optional)</label>
+                        {{ form.examiner }}
+                        <span class="text-[11px] text-slate-400 mt-1 block">Required if students are not yet assigned to an examiner</span>
+                        {% if form.examiner.errors %}<p class="text-xs text-rose-600 mt-1 font-semibold">{{ form.examiner.errors.0 }}</p>{% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- MULTIPLE PDF UPLOAD SECTION -->
+            <div class="border-t border-stone-100 pt-6 space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider mb-1">Upload Answer Script PDFs</h4>
+                        <p class="text-xs text-slate-500">Select all PDF files for this packet simultaneously. Filenames must strictly match student Register Numbers.</p>
+                    </div>
+
+                    <!-- Expected vs Selected Counter Pills -->
+                    <div class="flex items-center gap-2.5 flex-wrap">
+                        <div class="px-3.5 py-1.5 rounded-full bg-stone-100 border border-stone-200 text-xs font-semibold text-slate-700">
+                            Expected Files: <span id="expectedCountDisplay" class="font-mono font-black text-slate-900">{{ selected_course.number_of_answer_scripts|default:"—" }}</span>
+                        </div>
+                        <div id="selectedCountBadge" class="px-3.5 py-1.5 rounded-full bg-stone-100 border border-stone-200 text-xs font-semibold text-slate-700">
+                            Selected Files: <span id="selectedCountDisplay" class="font-mono font-black text-slate-900">0</span>
+                        </div>
+                    </div>
                 </div>
 
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-                    
-                    <!-- OPTION A: Multiple PDF Files -->
-                    <div class="p-5 rounded-2xl border-2 border-dashed border-stone-200 hover:border-brand-500 bg-stone-50/50 hover:bg-brand-50/20 transition group">
-                        <div class="flex items-center gap-3 mb-3">
-                            <div class="w-9 h-9 rounded-xl bg-brand-100 text-brand-600 flex items-center justify-center font-bold text-sm">
-                                1
-                            </div>
-                            <div>
-                                <h5 class="text-sm font-bold text-slate-800">Multiple PDF Documents</h5>
-                                <p class="text-xs text-slate-500">Select one or many student PDFs at once</p>
-                            </div>
+                <!-- File Drop / Selector -->
+                <div id="pdfDropZone" class="p-6 rounded-2xl border-2 border-dashed border-stone-200 bg-stone-50/50 transition">
+                    <div class="flex items-center gap-3 mb-3">
+                        <div class="w-10 h-10 rounded-xl bg-brand-100 text-brand-600 flex items-center justify-center font-bold text-sm">
+                            PDF
                         </div>
-                        <input type="file" 
-                               name="pdf_files" 
-                               id="id_pdf_files" 
-                               accept=".pdf,application/pdf" 
-                               multiple 
-                               class="w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-brand-50 file:text-brand-700 hover:file:bg-brand-100 cursor-pointer">
-                        <span class="text-[11px] text-slate-400 mt-2 block">Hold Ctrl/Cmd to select 10 to 50+ scanned PDFs</span>
+                        <div>
+                            <h5 class="text-sm font-bold text-slate-800">Multiple Student Answer Script PDFs</h5>
+                            <p id="uploadLockNotice" class="text-xs text-amber-700 font-semibold">
+                                {% if selected_course %}
+                                Upload exactly {{ selected_course.number_of_answer_scripts }} PDF file(s) named &lt;RegisterNumber&gt;.pdf
+                                {% else %}
+                                Select a valid Packet Number above before choosing PDF files.
+                                {% endif %}
+                            </p>
+                        </div>
                     </div>
 
-                    <!-- OPTION B: Single ZIP Archive -->
-                    <div class="p-5 rounded-2xl border-2 border-dashed border-stone-200 hover:border-warm-500 bg-stone-50/50 hover:bg-warm-50/20 transition group">
-                        <div class="flex items-center gap-3 mb-3">
-                            <div class="w-9 h-9 rounded-xl bg-warm-100 text-warm-600 flex items-center justify-center font-bold text-sm">
-                                2
-                            </div>
-                            <div>
-                                <h5 class="text-sm font-bold text-slate-800">Compressed ZIP Archive</h5>
-                                <p class="text-xs text-slate-500">Single ZIP folder from high-speed ADF scanner</p>
-                            </div>
-                        </div>
-                        <input type="file" 
-                               name="zip_archive" 
-                               id="id_zip_archive" 
-                               accept=".zip,application/zip" 
-                               class="w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-warm-50 file:text-warm-700 hover:file:bg-warm-100 cursor-pointer">
-                        <span class="text-[11px] text-slate-400 mt-2 block">The server will automatically decompress and match contents</span>
-                    </div>
+                    <input type="file"
+                           name="pdf_files"
+                           id="id_pdf_files"
+                           accept=".pdf,application/pdf"
+                           multiple
+                           {% if not selected_course %}disabled{% endif %}
+                           class="w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-brand-50 file:text-brand-700 hover:file:bg-brand-100 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+                </div>
 
+                <!-- Live Client-Side Validation Message -->
+                <div id="clientValidationAlert" class="hidden p-4 rounded-2xl border text-xs font-semibold"></div>
+
+                <!-- Selected Files Preview -->
+                <div id="selectedFilesPreview" class="hidden bg-stone-50 rounded-2xl border border-stone-200 p-4 space-y-2">
+                    <div class="flex items-center justify-between text-xs font-bold text-slate-700">
+                        <span>Selected PDF Queue</span>
+                        <span id="selectedFilesSummary" class="font-mono text-slate-500"></span>
+                    </div>
+                    <ul id="selectedFilesList" class="max-h-40 overflow-y-auto divide-y divide-stone-200/70 text-xs font-mono"></ul>
                 </div>
             </div>
 
@@ -129,7 +228,10 @@
                 <a href="{% url 'valuation:assignment_list' %}" class="btn-pill-secondary text-xs font-semibold py-2.5 px-4">
                     Cancel
                 </a>
-                <button type="submit" class="btn-pill-primary text-xs font-bold py-2.5 px-6 shadow-glow-brand flex items-center gap-2">
+                <button type="submit"
+                        id="submitUploadBtn"
+                        disabled
+                        class="btn-pill-primary text-xs font-bold py-2.5 px-6 shadow-glow-brand flex items-center gap-2 disabled:opacity-45 disabled:cursor-not-allowed">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
                     <span>Upload & Ingest Scripts</span>
                 </button>
@@ -137,41 +239,62 @@
         </form>
     </div>
 
-    <!-- INGESTION RESULTS SECTION (Displayed upon post-upload) -->
-    {% if results %}
-    <div class="space-y-5">
-        <h3 class="font-extrabold text-base text-slate-900 tracking-tight flex items-center gap-2">
-            <span>Ingestion Summary Report</span>
-            <span class="text-xs font-mono font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">{{ results.total_processed }} Total Files</span>
-        </h3>
+    <!-- VALIDATION ERRORS REPORT (Displayed when batch is rejected) -->
+    {% if results and not results.success %}
+    <div class="space-y-4">
+        {% if results.batch_errors %}
+        <div class="p-5 rounded-3xl bg-rose-50 border border-rose-200 shadow-soft space-y-2">
+            <h4 class="font-extrabold text-rose-900 text-xs uppercase tracking-wider">Batch Validation Errors</h4>
+            <ul class="list-disc list-inside text-xs text-rose-800 font-semibold space-y-1">
+                {% for err in results.batch_errors %}
+                <li>{{ err }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
 
-        <!-- Stat Cards -->
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div class="bg-white p-5 rounded-2xl border border-emerald-200 bg-emerald-50/20 shadow-soft">
-                <span class="text-xs font-bold text-emerald-800 uppercase tracking-wider block">Linked Successfully</span>
-                <p class="text-2xl font-black text-emerald-700 mt-1 font-mono">{{ results.success_count }}</p>
-                <span class="text-[11px] text-emerald-700/80 mt-0.5 block">Attached to student evaluation workflow</span>
+        {% if results.file_errors %}
+        <div class="bg-white rounded-3xl border border-rose-200/90 shadow-soft overflow-hidden">
+            <div class="px-6 py-4 bg-rose-50/70 border-b border-rose-100 flex items-center justify-between">
+                <h4 class="font-bold text-rose-900 text-xs uppercase tracking-wider">Rejected Files ({{ results.file_errors|length }}) — Zero Files Saved</h4>
+                <span class="text-[11px] font-semibold text-rose-700">Fix all issues and re-upload complete packet</span>
             </div>
-            <div class="bg-white p-5 rounded-2xl border border-warm-200 bg-warm-50/20 shadow-soft">
-                <span class="text-xs font-bold text-warm-800 uppercase tracking-wider block">Skipped (No Examiner)</span>
-                <p class="text-2xl font-black text-warm-700 mt-1 font-mono">{{ results.skipped_count }}</p>
-                <span class="text-[11px] text-warm-700/80 mt-0.5 block">Student found but no examiner selected</span>
-            </div>
-            <div class="bg-white p-5 rounded-2xl border border-rose-200 bg-rose-50/20 shadow-soft">
-                <span class="text-xs font-bold text-rose-800 uppercase tracking-wider block">Unmatched Filenames</span>
-                <p class="text-2xl font-black text-rose-700 mt-1 font-mono">{{ results.unmatched_count }}</p>
-                <span class="text-[11px] text-rose-700/80 mt-0.5 block">Filename did not match any student record</span>
+            <div class="divide-y divide-stone-100 text-xs">
+                {% for item in results.file_errors %}
+                <div class="p-4 flex items-center justify-between gap-4 hover:bg-rose-50/20">
+                    <div>
+                        <span class="font-mono font-bold text-rose-700 text-xs block">{{ item.filename }}</span>
+                        <span class="text-[11px] text-slate-600">{{ item.reason }}</span>
+                    </div>
+                    <span class="text-[11px] font-semibold text-rose-700 bg-rose-50 px-2.5 py-1 rounded-full border border-rose-200 flex-shrink-0">
+                        Rejected
+                    </span>
+                </div>
+                {% endfor %}
             </div>
         </div>
+        {% endif %}
+    </div>
+    {% endif %}
 
-        <!-- Matched Table -->
-        {% if results.matched_success %}
+    <!-- SUCCESS SUMMARY REPORT (Displayed upon successful atomic batch upload) -->
+    {% if results and results.success %}
+    <div class="space-y-5">
+        <div class="p-5 rounded-3xl bg-emerald-50 border border-emerald-200 shadow-soft flex items-center justify-between gap-4">
+            <div>
+                <h4 class="font-extrabold text-emerald-950 text-sm">Batch Upload Completed Successfully</h4>
+                <p class="text-xs text-emerald-800 mt-0.5">
+                    All <strong>{{ results.success_count }}</strong> of <strong>{{ results.expected_count }}</strong> answer scripts passed validation and were saved atomically.
+                </p>
+            </div>
+            <a href="{% url 'valuation:assignment_list' %}" class="btn-pill-primary text-xs font-bold py-2 px-4 bg-emerald-600 hover:bg-emerald-700 flex-shrink-0">
+                View Assignments &rarr;
+            </a>
+        </div>
+
         <div class="bg-white rounded-3xl border border-stone-200/90 shadow-soft overflow-hidden">
             <div class="px-6 py-4 bg-emerald-50/50 border-b border-emerald-100 flex items-center justify-between">
-                <h4 class="font-bold text-emerald-900 text-xs uppercase tracking-wider">Successfully Linked Answer Scripts</h4>
-                <a href="{% url 'valuation:assignment_list' %}" class="text-xs font-bold text-brand-600 hover:text-brand-800 underline">
-                    View in Assignment List &rarr;
-                </a>
+                <h4 class="font-bold text-emerald-900 text-xs uppercase tracking-wider">Uploaded Answer Scripts ({{ results.matched_success|length }})</h4>
             </div>
             <div class="divide-y divide-stone-100 text-xs">
                 {% for item in results.matched_success %}
@@ -192,44 +315,211 @@
                 {% endfor %}
             </div>
         </div>
-        {% endif %}
-
-        <!-- Skipped / Unmatched Table -->
-        {% if results.unmatched_files or results.skipped_no_examiner %}
-        <div class="bg-white rounded-3xl border border-rose-200/90 shadow-soft overflow-hidden">
-            <div class="px-6 py-4 bg-rose-50/50 border-b border-rose-100">
-                <h4 class="font-bold text-rose-900 text-xs uppercase tracking-wider">Action Required: Unlinked Files</h4>
-            </div>
-            <div class="divide-y divide-stone-100 text-xs">
-                {% for item in results.unmatched_files %}
-                <div class="p-4 flex items-center justify-between hover:bg-rose-50/20">
-                    <div>
-                        <span class="font-mono font-bold text-rose-700 text-xs block">{{ item.filename }}</span>
-                        <span class="text-[11px] text-slate-500">{{ item.reason }}</span>
-                    </div>
-                    <span class="text-[11px] font-semibold text-rose-600 bg-rose-50 px-2.5 py-1 rounded-full border border-rose-200">
-                        Unmatched
-                    </span>
-                </div>
-                {% endfor %}
-
-                {% for item in results.skipped_no_examiner %}
-                <div class="p-4 flex items-center justify-between hover:bg-warm-50/20">
-                    <div>
-                        <span class="font-mono font-bold text-warm-700 text-xs block">{{ item.student.register_number }} ({{ item.student.student_name }})</span>
-                        <span class="text-[11px] text-slate-500">{{ item.reason }}</span>
-                    </div>
-                    <span class="text-[11px] font-semibold text-warm-600 bg-warm-50 px-2.5 py-1 rounded-full border border-warm-200">
-                        Examiner Required
-                    </span>
-                </div>
-                {% endfor %}
-            </div>
-        </div>
-        {% endif %}
-
     </div>
     {% endif %}
 
 </div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const packetSelect = document.getElementById('id_packet_number');
+    const courseCodeInput = document.getElementById('id_course_code');
+    const courseTitleInput = document.getElementById('id_course_title');
+    const yearInput = document.getElementById('id_year');
+    const semesterInput = document.getElementById('id_semester');
+    const scriptsCountInput = document.getElementById('id_number_of_answer_scripts');
+
+    const lookupStatus = document.getElementById('packetLookupStatus');
+    const expectedCountDisplay = document.getElementById('expectedCountDisplay');
+    const selectedCountDisplay = document.getElementById('selectedCountDisplay');
+    const selectedCountBadge = document.getElementById('selectedCountBadge');
+    const uploadLockNotice = document.getElementById('uploadLockNotice');
+    const pdfInput = document.getElementById('id_pdf_files');
+    const submitBtn = document.getElementById('submitUploadBtn');
+    const clientAlert = document.getElementById('clientValidationAlert');
+    const previewBox = document.getElementById('selectedFilesPreview');
+    const previewList = document.getElementById('selectedFilesList');
+    const previewSummary = document.getElementById('selectedFilesSummary');
+    const packetDetailsUrl = "{% url 'valuation:packet_details_api' %}";
+
+    let expectedCount = Number("{{ selected_course.number_of_answer_scripts|default:0 }}") || 0;
+    let hasValidPacket = Boolean("{{ selected_course.packet_number|default:'' }}");
+
+    function setAlert(type, message) {
+        if (!message) {
+            clientAlert.classList.add('hidden');
+            clientAlert.textContent = '';
+            return;
+        }
+        clientAlert.classList.remove('hidden', 'bg-rose-50', 'border-rose-200', 'text-rose-800', 'bg-emerald-50', 'border-emerald-200', 'text-emerald-800', 'bg-amber-50', 'border-amber-200', 'text-amber-800');
+        if (type === 'error') {
+            clientAlert.classList.add('bg-rose-50', 'border-rose-200', 'text-rose-800');
+        } else if (type === 'success') {
+            clientAlert.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-800');
+        } else {
+            clientAlert.classList.add('bg-amber-50', 'border-amber-200', 'text-amber-800');
+        }
+        clientAlert.textContent = message;
+    }
+
+    function clearCourseDetails() {
+        hasValidPacket = false;
+        expectedCount = 0;
+        courseCodeInput.value = '';
+        courseTitleInput.value = '';
+        yearInput.value = '';
+        semesterInput.value = '';
+        scriptsCountInput.value = '';
+        expectedCountDisplay.textContent = '—';
+        lookupStatus.textContent = 'Select a Packet Number to begin';
+        uploadLockNotice.textContent = 'Select a valid Packet Number above before choosing PDF files.';
+        uploadLockNotice.className = 'text-xs text-amber-700 font-semibold';
+        pdfInput.disabled = true;
+        pdfInput.value = '';
+        evaluateFiles();
+    }
+
+    function evaluateFiles() {
+        const files = pdfInput.files ? Array.from(pdfInput.files) : [];
+        const selectedCount = files.length;
+        selectedCountDisplay.textContent = String(selectedCount);
+
+        previewList.innerHTML = '';
+        if (selectedCount === 0) {
+            previewBox.classList.add('hidden');
+        } else {
+            previewBox.classList.remove('hidden');
+            previewSummary.textContent = `${selectedCount} file(s) selected`;
+        }
+
+        const seenStems = new Set();
+        let hasNonPdf = false;
+        let hasDuplicate = false;
+
+        files.forEach((file) => {
+            const li = document.createElement('li');
+            li.className = 'py-1.5 flex items-center justify-between gap-2';
+            const lowerName = file.name.toLowerCase();
+            const isPdf = lowerName.endsWith('.pdf');
+            const stem = file.name.replace(/\.[^/.]+$/, '').trim().toUpperCase();
+            const isDup = seenStems.has(stem);
+            if (!isPdf) hasNonPdf = true;
+            if (isDup) hasDuplicate = true;
+            seenStems.add(stem);
+
+            const nameSpan = document.createElement('span');
+            nameSpan.className = 'truncate text-slate-800';
+            nameSpan.textContent = file.name;
+
+            const badgeSpan = document.createElement('span');
+            if (!isPdf) {
+                badgeSpan.className = 'text-rose-600 font-bold';
+                badgeSpan.textContent = 'Not a PDF';
+            } else if (isDup) {
+                badgeSpan.className = 'text-rose-600 font-bold';
+                badgeSpan.textContent = 'Duplicate Register No';
+            } else {
+                badgeSpan.className = 'text-emerald-700 font-semibold';
+                badgeSpan.textContent = 'PDF ready';
+            }
+
+            li.appendChild(nameSpan);
+            li.appendChild(badgeSpan);
+            previewList.appendChild(li);
+        });
+
+        selectedCountBadge.classList.remove('bg-stone-100', 'border-stone-200', 'text-slate-700', 'bg-emerald-50', 'border-emerald-200', 'text-emerald-800', 'bg-rose-50', 'border-rose-200', 'text-rose-800');
+
+        if (!hasValidPacket) {
+            selectedCountBadge.classList.add('bg-stone-100', 'border-stone-200', 'text-slate-700');
+            submitBtn.disabled = true;
+            setAlert(null, '');
+            return;
+        }
+
+        if (selectedCount === 0) {
+            selectedCountBadge.classList.add('bg-stone-100', 'border-stone-200', 'text-slate-700');
+            submitBtn.disabled = true;
+            setAlert(null, '');
+            return;
+        }
+
+        if (hasNonPdf) {
+            selectedCountBadge.classList.add('bg-rose-50', 'border-rose-200', 'text-rose-800');
+            submitBtn.disabled = true;
+            setAlert('error', 'Only PDF (.pdf) files are allowed. Please remove non-PDF files.');
+            return;
+        }
+
+        if (hasDuplicate) {
+            selectedCountBadge.classList.add('bg-rose-50', 'border-rose-200', 'text-rose-800');
+            submitBtn.disabled = true;
+            setAlert('error', 'Duplicate Register Number filenames detected in this selection.');
+            return;
+        }
+
+        if (selectedCount !== expectedCount) {
+            selectedCountBadge.classList.add('bg-rose-50', 'border-rose-200', 'text-rose-800');
+            submitBtn.disabled = true;
+            setAlert('error', `Exact file count required: Packet expects ${expectedCount} PDF file(s), but ${selectedCount} selected.`);
+            return;
+        }
+
+        selectedCountBadge.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-800');
+        submitBtn.disabled = false;
+        setAlert('success', `Ready to upload: ${selectedCount} of ${expectedCount} PDF file(s) selected.`);
+    }
+
+    async function loadPacketDetails(packetNumber) {
+        if (!packetNumber) {
+            clearCourseDetails();
+            return;
+        }
+
+        lookupStatus.textContent = `Loading Packet #${packetNumber}...`;
+        try {
+            const response = await fetch(`${packetDetailsUrl}?packet_number=${encodeURIComponent(packetNumber)}`, {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+            });
+            const data = await response.json();
+            if (!response.ok || !data.found) {
+                clearCourseDetails();
+                setAlert('error', data.error || 'Unable to load details for selected Packet Number.');
+                return;
+            }
+
+            hasValidPacket = true;
+            expectedCount = Number(data.number_of_answer_scripts) || 0;
+            courseCodeInput.value = data.course_code;
+            courseTitleInput.value = data.course_name;
+            yearInput.value = data.year;
+            semesterInput.value = data.semester;
+            scriptsCountInput.value = data.number_of_answer_scripts;
+            expectedCountDisplay.textContent = String(expectedCount);
+            lookupStatus.textContent = `Packet #${data.packet_number} loaded (${data.uploaded_count}/${expectedCount} already uploaded)`;
+            uploadLockNotice.textContent = `Upload exactly ${expectedCount} PDF file(s) strictly named <RegisterNumber>.pdf`;
+            uploadLockNotice.className = 'text-xs text-brand-700 font-semibold';
+            pdfInput.disabled = false;
+            evaluateFiles();
+        } catch (err) {
+            clearCourseDetails();
+            setAlert('error', 'Network error while retrieving packet details.');
+        }
+    }
+
+    packetSelect.addEventListener('change', function () {
+        loadPacketDetails(packetSelect.value);
+    });
+
+    pdfInput.addEventListener('change', evaluateFiles);
+
+    if (packetSelect.value) {
+        loadPacketDetails(packetSelect.value);
+    } else {
+        evaluateFiles();
+    }
+});
+</script>
 {% endblock %}
